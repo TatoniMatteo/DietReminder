@@ -1,16 +1,20 @@
 package it.matato.dietreminder.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.TextButton
+import it.matato.dietreminder.data.sync.CloudSyncStatus
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.Surface
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import it.matato.dietreminder.ui.theme.AppMotion
-import it.matato.dietreminder.ui.theme.AppSpace
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
@@ -37,7 +41,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -90,6 +93,8 @@ fun App() {
 
 @Composable
 private fun AuthenticatedApp(accountScope: String, account: it.matato.dietreminder.common.model.AccountDto? = null) {
+    val accountViewModel = requireNotNull(it.matato.dietreminder.ui.screens.account.LocalAccountViewModel.current)
+    val syncStatus by accountViewModel.syncStatus.collectAsState()
 	val context = LocalContext.current
 	val navController = rememberNavController()
 	val navigator = AppNavigator(navController)
@@ -171,6 +176,11 @@ private fun AuthenticatedApp(accountScope: String, account: it.matato.dietremind
 					isOffline = versionStatus.isOffline,
                     cloudMode = accountScope != "local",
                     permissionReadOnly = permissionReadOnly,
+                    syncStatus = if (accountScope != "local") syncStatus else null,
+                    onSyncAction = {
+                        if (syncStatus.conflict) navigator.navigateToRoot(RootDestination.SETTINGS)
+                        else accountViewModel.synchronize()
+                    },
 					snackbarHostState = snackbarHostState,
 					onNavigateToRoot = { navigator.navigateToRoot(it) },
 					content = { padding ->
@@ -188,86 +198,87 @@ private fun AuthenticatedApp(accountScope: String, account: it.matato.dietremind
 
 @Composable
 fun AppContent(
-	currentRoute: String?,
-	showBottomBar: Boolean,
-	isOffline: Boolean,
+    currentRoute: String?,
+    showBottomBar: Boolean,
+    isOffline: Boolean,
     cloudMode: Boolean = false,
     permissionReadOnly: Boolean = false,
-	snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-	onNavigateToRoot: (RootDestination) -> Unit,
-	content: @Composable (PaddingValues) -> Unit,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    onNavigateToRoot: (RootDestination) -> Unit,
+    syncStatus: CloudSyncStatus? = null,
+    onSyncAction: () -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit,
 ) {
-	androidx.compose.material3.Scaffold(
-		topBar = {
-			if (isOffline || permissionReadOnly) {
-				androidx.compose.material3.Surface(
-					color = MaterialTheme.colorScheme.errorContainer,
-					modifier = androidx.compose.ui.Modifier
-						.fillMaxWidth()
-						.windowInsetsPadding(WindowInsets.statusBars),
-				) {
-					androidx.compose.foundation.layout.Row(
-						modifier = androidx.compose.ui.Modifier
-							.fillMaxWidth()
-							.padding(8.dp),
-						horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-						verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-					) {
-						Text(
-							text = stringResource(if (permissionReadOnly) R.string.account_permission_denied else if (cloudMode) R.string.cloud_offline_banner else R.string.offline_mode_banner),
-							style = MaterialTheme.typography.bodySmall,
-							color = MaterialTheme.colorScheme.onErrorContainer,
-							fontWeight = FontWeight.Bold,
-						)
-					}
-				}
-			}
-		},
-		snackbarHost = { SnackbarHost(snackbarHostState) },
-		bottomBar = {
-			if (showBottomBar) {
-				AppBottomBar(
-					currentRoute = currentRoute,
-					onNavigateToRoot = onNavigateToRoot,
-				)
-			}
-		},
-	) { padding ->
-		content(padding)
-	}
+    BoxWithConstraints(Modifier.imePadding()) {
+        val rail = maxWidth >= 600.dp
+        androidx.compose.material3.Scaffold(
+            topBar = {
+                if (isOffline || permissionReadOnly || syncStatus != null) {
+                    Surface(color = if (isOffline || permissionReadOnly || syncStatus?.conflict == true || syncStatus?.error != null)
+                        MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)) {
+                        Column(Modifier.fillMaxWidth().padding(8.dp)) {
+                            if (isOffline || permissionReadOnly) Text(
+                                stringResource(if (permissionReadOnly) R.string.account_permission_denied
+                                    else if (cloudMode) R.string.cloud_offline_banner else R.string.offline_mode_banner),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                            )
+                            syncStatus?.let { status ->
+                                val label = when {
+                                    status.conflict -> R.string.cloud_sync_conflict
+                                    status.running -> R.string.cloud_sync_running
+                                    status.error != null -> R.string.cloud_sync_error
+                                    status.pending -> R.string.cloud_sync_pending
+                                    status.lastSyncedAt > 0 -> R.string.cloud_sync_done
+                                    else -> R.string.cloud_sync_waiting
+                                }
+                                Text(stringResource(label), style = MaterialTheme.typography.bodySmall,
+                                    color = if (status.conflict || status.error != null || isOffline || permissionReadOnly)
+                                        MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface)
+                                if (status.conflict || status.error != null) TextButton(onClick = onSyncAction,
+                                    enabled = !status.running) {
+                                    Text(stringResource(if (status.conflict) R.string.settings else R.string.cloud_sync_now))
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            bottomBar = { if (showBottomBar && !rail) AppBottomBar(currentRoute, onNavigateToRoot) },
+        ) { padding ->
+            Row {
+                if (showBottomBar && rail) {
+                    NavigationRail(modifier = Modifier.width(80.dp).fillMaxHeight()
+                        .padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()),
+                        windowInsets = WindowInsets(0, 0, 0, 0),
+                        containerColor = MaterialTheme.colorScheme.surface) {
+                        RootDestination.entries.forEach { destination ->
+                            NavigationRailItem(selected = destination.matches(currentRoute),
+                                onClick = { onNavigateToRoot(destination) },
+                                icon = { Icon(destination.icon, null, Modifier.size(24.dp)) },
+                                label = { Text(stringResource(destination.labelRes), textAlign = TextAlign.Center) },
+                                alwaysShowLabel = true)
+                        }
+                    }
+                }
+                Box(Modifier.weight(1f)) { content(padding) }
+            }
+        }
+    }
 }
 
 @Composable
-private fun AppBottomBar(
-	currentRoute: String?,
-	onNavigateToRoot: (RootDestination) -> Unit,
-) {
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = AppSpace.group, vertical = AppSpace.inline)) {
-            NavigationBar(
-                modifier = Modifier.clip(MaterialTheme.shapes.extraLarge),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                tonalElevation = 0.dp,
-                windowInsets = WindowInsets(0, 0, 0, 0),
-            ) {
-                RootDestination.entries.forEach { destination ->
-                    val selected = destination.matches(currentRoute)
-                    val iconScale by animateFloatAsState(if (selected) 1.08f else 1f, tween(AppMotion.quick), label = "navigationIcon")
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { onNavigateToRoot(destination) },
-                        icon = {
-                            Icon(destination.icon, null, Modifier.scale(iconScale))
-                        },
-                        label = {
-                            Text(stringResource(destination.labelRes), textAlign = TextAlign.Center,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
-                        },
-                        alwaysShowLabel = true,
-                    )
-                }
-            }
+private fun AppBottomBar(currentRoute: String?, onNavigateToRoot: (RootDestination) -> Unit) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 1.dp) {
+        RootDestination.entries.forEach { destination ->
+            val selected = destination.matches(currentRoute)
+            NavigationBarItem(selected = selected, onClick = { onNavigateToRoot(destination) },
+                icon = { Icon(destination.icon, null, Modifier.size(24.dp)) },
+                label = { Text(stringResource(destination.labelRes), textAlign = TextAlign.Center,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
+                alwaysShowLabel = true)
         }
     }
 }

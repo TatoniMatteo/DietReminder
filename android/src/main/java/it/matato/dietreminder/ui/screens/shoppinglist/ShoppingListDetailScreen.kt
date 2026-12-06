@@ -429,20 +429,20 @@ internal fun CompletedListCard(
 			.fillMaxWidth()
 			.scale(scale)
 			.padding(vertical = 8.dp),
-		shape = MaterialTheme.shapes.large,
+		shape = MaterialTheme.shapes.medium,
 	) {
 		Column(
 			modifier = Modifier
 				.fillMaxWidth()
 				.padding(AppSpace.card),
 			horizontalAlignment = Alignment.CenterHorizontally,
-			verticalArrangement = Arrangement.spacedBy(AppSpace.item),
+			verticalArrangement = Arrangement.spacedBy(16.dp),
 		) {
 			Icon(
 				imageVector = Icons.Rounded.CheckCircle,
 				contentDescription = null,
 				tint = MaterialTheme.colorScheme.primary,
-				modifier = Modifier.size(56.dp),
+				modifier = Modifier.size(32.dp),
 			)
 
 			Text(
@@ -496,7 +496,7 @@ private fun EditShoppingListItemDialog(
 		title = { Text(title) },
 		text = {
 			Column(
-				verticalArrangement = Arrangement.spacedBy(AppSpace.item),
+				verticalArrangement = Arrangement.spacedBy(16.dp),
 			) {
 				OutlinedTextField(
                 shape = androidx.compose.material3.MaterialTheme.shapes.medium,

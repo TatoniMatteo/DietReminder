@@ -18,6 +18,7 @@ fun AppStatusPage(
     icon: ImageVector, title: String, message: String,
     primaryLabel: String, onPrimary: () -> Unit,
     secondaryLabel: String? = null, onSecondary: (() -> Unit)? = null,
+    illustration: AppIllustration? = null,
 ) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding(), contentAlignment = Alignment.Center) {
@@ -26,13 +27,15 @@ fun AppStatusPage(
                     .heightIn(min = maxHeight).padding(horizontal = AppSpace.screen, vertical = AppSpace.section),
                 verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
+                if (illustration != null) {
+                    AppIllustrationImage(illustration)
+                } else Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
                     Icon(icon, null, Modifier.padding(AppSpace.card).size(36.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
                 }
                 Spacer(Modifier.height(AppSpace.section))
                 Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(AppSpace.item))
-                Text(message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                Text(message, modifier = Modifier.widthIn(max = 320.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(AppSpace.section))
                 Button(onClick = onPrimary, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(primaryLabel) }
                 if (secondaryLabel != null && onSecondary != null) {

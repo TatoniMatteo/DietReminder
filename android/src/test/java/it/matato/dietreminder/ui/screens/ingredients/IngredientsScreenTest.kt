@@ -34,7 +34,7 @@ class IngredientsScreenTest {
 			}
 		}
 
-		composeTestRule.onNode(hasText("Lista ingredienti") or hasText("Ingredients list"), useUnmergedTree = true)
+		composeTestRule.onAllNodes(hasText("Lista ingredienti") or hasText("Ingredients list"), useUnmergedTree = true)[0]
 			.assertIsDisplayed()
 	}
 }

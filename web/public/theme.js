@@ -53,7 +53,13 @@
   const contrast = (a, b) =>
     (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05)
   const css = (rgb) => `rgb(${rgb.join(', ')})`
-  const properties = ['--primary', '--on-primary', '--primary-container', '--secondary']
+  const properties = [
+    '--primary',
+    '--on-primary',
+    '--primary-container',
+    '--secondary',
+    '--on-primary-container',
+  ]
   let preferences = restore()
   function apply() {
     const theme =
@@ -95,8 +101,8 @@
     root.style.setProperty('--logo-hue-rotation', `${logoRotation}deg`)
     if (seed) {
       const dark = theme === 'dark'
-      const background = dark ? [24, 26, 33] : [255, 255, 255]
-      const text = dark ? [16, 17, 22] : [255, 255, 255]
+      const background = dark ? [27, 35, 27] : [255, 255, 255]
+      const text = dark ? [17, 23, 17] : [255, 255, 255]
       const target = dark ? [255, 255, 255] : [0, 0, 0]
       let primary = mix(seed, target, dark ? 0.55 : 0.16)
       const container = mix(seed, background, 0.84)
@@ -113,10 +119,11 @@
       root.style.setProperty('--on-primary', css(text))
       root.style.setProperty('--primary-container', css(container))
       root.style.setProperty('--secondary', css(primary))
+      root.style.setProperty('--on-primary-container', css(primary))
     }
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#101116' : '#f7f8fc')
+      ?.setAttribute('content', theme === 'dark' ? '#111711' : '#f6f9f4')
     window.dispatchEvent(new Event('appearance-changed'))
   }
   window.DietReminderAppearance = {

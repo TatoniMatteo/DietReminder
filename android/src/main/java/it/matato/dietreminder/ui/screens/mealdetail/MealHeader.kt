@@ -70,7 +70,7 @@ fun MealHeader(
         Column(verticalArrangement = Arrangement.spacedBy(AppSpace.inline)) {
             Text(
                 stringResource(if (isNew) R.string.new_meal else R.string.edit_meal),
-                style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold
             )
             Text(
                 "${stringResource(type.resId)} · %02d:%02d".format(timeMinutes / 60, timeMinutes % 60),

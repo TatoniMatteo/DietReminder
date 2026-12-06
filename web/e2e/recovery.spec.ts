@@ -25,7 +25,8 @@ test('password recovery reaches the local SMTP inbox and the code is single use'
     info.outputPath('created-user.json'),
     JSON.stringify({ id: me.account.userId, email }),
   )
-  await page.getByRole('button', { name: 'Esci dall’account' }).click()
+  await page.getByRole('button', { name: /^Profilo:/ }).click()
+  await page.getByRole('menuitem', { name: 'Esci dall’account' }).click()
   await page.getByRole('button', { name: 'Password dimenticata?' }).click()
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByRole('button', { name: 'Invia il codice' }).click()

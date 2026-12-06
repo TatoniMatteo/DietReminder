@@ -115,7 +115,7 @@ class MealDetailFunctionalTest {
 		}
 	}
     @Test
-    fun saveRemainsVisibleWhenEditingTheBottomOfALongMeal() {
+    fun saveIsReachableAfterEditingALongMeal() {
         var saved = false
         composeTestRule.setContent {
             DietTheme {
@@ -133,7 +133,8 @@ class MealDetailFunctionalTest {
         composeTestRule.onNodeWithTag("meal_detail_list")
             .performScrollToNode(hasText("Ingrediente 5"))
         composeTestRule.onNodeWithText("Ingrediente 5").assertIsDisplayed()
-        val save = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.save)
+        val save = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.meal_save_changes)
+        composeTestRule.onNodeWithTag("meal_detail_list").performScrollToNode(hasText(save))
         composeTestRule.onNodeWithText(save).assertIsDisplayed().performClick()
         composeTestRule.runOnIdle { assertTrue(saved) }
     }

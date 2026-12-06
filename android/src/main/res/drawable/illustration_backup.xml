@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Source: web/public/illustrations/backup.svg; vector paths only. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="160dp" android:height="120dp" android:viewportWidth="320" android:viewportHeight="240">
+    <path android:fillColor="#DCEEDB" android:pathData="M45,204 A115,13 0 1,0 275,204 A115,13 0 1,0 45,204 Z" />
+    <path android:fillColor="#E5F1E1" android:pathData="M38 152C9 100 59 56 105 63C138 13 220 29 245 75C299 85 310 150 264 180C219 218 79 207 38 152Z" />
+    <path android:fillColor="#82AD78" android:pathData="M48 174Q19 131 31 109Q76 119 74 164M253 171Q259 124 290 113Q303 156 253 171" />
+    <path android:fillColor="#FFFFFF" android:pathData="M75 143Q44 142 47 112Q50 84 82 87Q93 41 143 50Q186 43 203 86Q250 73 264 113Q277 148 239 153H75Z" android:strokeColor="#2E7D32" android:strokeWidth="3" />
+    <path android:fillColor="#00000000" android:pathData="M160 177V103m-26 26 26-26 26 26" android:strokeColor="#00695C" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

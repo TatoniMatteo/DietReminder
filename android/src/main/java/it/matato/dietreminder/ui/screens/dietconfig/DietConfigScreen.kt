@@ -1,5 +1,7 @@
 package it.matato.dietreminder.ui.screens.dietconfig
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import it.matato.dietreminder.ui.theme.AppSpace
 import it.matato.dietreminder.ui.components.AppScaffold
 import it.matato.dietreminder.ui.components.AppCard
@@ -25,15 +27,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import it.matato.dietreminder.ui.icons.AppIcons as Icons
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -48,16 +46,12 @@ import it.matato.dietreminder.ui.screens.week.WeekDaySelector
 import it.matato.dietreminder.ui.theme.AppMotion
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -76,7 +70,6 @@ import it.matato.dietreminder.ui.theme.DietTheme
 import it.matato.dietreminder.viewmodel.DietViewModel
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.format.TextStyle
 
 @Composable
 fun DietConfigScreen(
@@ -212,7 +205,7 @@ fun DietConfigContent(
                             top = 12.dp,
                             bottom = 96.dp,
                         ),
-                        verticalArrangement = Arrangement.spacedBy(AppSpace.group),
+                        verticalArrangement = Arrangement.spacedBy(24.dp),
                     ) {
                         items(
                             items = dietMeals,
@@ -241,8 +234,8 @@ private fun DayNotificationHeaderCard(
     AppCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = AppSpace.screen, vertical = 4.dp),
-        shape = MaterialTheme.shapes.large,
+            .padding(horizontal = AppSpace.screen, vertical = 12.dp),
+        shape = MaterialTheme.shapes.medium,
     ) {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -366,13 +359,13 @@ private fun MealTimelineItem(mealDetails: MealWithDetails, onClick: () -> Unit) 
     AppCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(
             Modifier.padding(AppSpace.card), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AppSpace.item)
+            horizontalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer) {
                 Icon(
                     painterResource(getMealIcon(mealDetails)),
                     null,
-                    Modifier.padding(AppSpace.iconPadding).size(24.dp),
+                    Modifier.padding(8.dp).size(20.dp),
                     tint = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }

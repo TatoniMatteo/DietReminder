@@ -42,7 +42,7 @@ export async function login(page: Page, user: Pick<TestUser, 'email' | 'password
   await page.getByLabel('Email', { exact: true }).fill(user.email)
   await page.getByLabel('Password', { exact: true }).fill(user.password)
   await page.getByRole('button', { name: 'Entra nel tuo spazio' }).click()
-  await expect(page.getByRole('link', { name: 'La settimana', exact: true })).toBeVisible()
+  await expect(page.locator('.app-shell')).toBeVisible()
 }
 export async function workspace(request: APIRequestContext): Promise<Workspace> {
   const response = await request.get('/api/workspace')
@@ -75,7 +75,7 @@ export async function createPlan(page: Page, name = 'Piano integrazione') {
 }
 export async function monday(page: Page) {
   await page.getByRole('link', { name: 'La settimana', exact: true }).click()
-  await page.getByRole('button', { name: 'Lunedì', exact: true }).click()
+  await page.getByRole('button', { name: /^Lunedì / }).click()
 }
 export async function createList(page: Page, name = 'Spesa integrazione', plan?: string) {
   await page.getByRole('link', { name: 'La spesa', exact: true }).click()
@@ -86,7 +86,7 @@ export async function createList(page: Page, name = 'Spesa integrazione', plan?:
       label: plan,
     })
   await page
-    .getByRole('checkbox', { name: 'Importa gli ingredienti del piano associato', exact: true })
+    .getByRole('switch', { name: 'Importa gli ingredienti del piano associato', exact: true })
     .uncheck()
   await page.getByRole('button', { name: 'Crea lista', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -99,7 +99,9 @@ export async function addItem(page: Page, name: string, needed = '', purchase = 
   await selectOption(page.getByLabel('Giorno di utilizzo', { exact: true }), needed)
   await selectOption(page.getByLabel('Giorno d’acquisto', { exact: true }), purchase)
   await page.getByRole('button', { name: 'Aggiungi ingrediente', exact: true }).click()
-  await expect(page.getByRole('button', { name: `Acquistato: ${name}`, exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('checkbox', { name: `Da acquistare: ${name}`, exact: true }),
+  ).toBeVisible()
 }
 
 export const test = base.extend<{ user: TestUser; signedIn: Page; admin: Page }>({
@@ -132,7 +134,8 @@ export const test = base.extend<{ user: TestUser; signedIn: Page; admin: Page }>
         await page.getByRole('button', { name: 'Ho capito, continua' }).click()
         await expect(introduction).toHaveCount(0)
       }
-      await page.getByRole('link', { name: 'Amministrazione', exact: true }).click()
+      await page.getByRole('button', { name: /^Profilo:/ }).click()
+      await page.getByRole('menuitem', { name: 'Amministrazione', exact: true }).click()
       await expect(page.getByRole('heading', { name: 'Tutto sotto controllo.' })).toBeVisible()
       await use(page)
     } finally {

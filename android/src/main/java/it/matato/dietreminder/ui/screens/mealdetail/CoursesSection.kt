@@ -79,91 +79,34 @@ fun CoursesList(
     onAddAlternative: (Int) -> Unit = {},
 	onAddCourse: () -> Unit,
 ) {
-	val isOffline = LocalOfflineMode.current
-	AppCard(
-		modifier = Modifier.fillMaxWidth().animateContentSize(tween(AppMotion.standard)),
-		shape = MaterialTheme.shapes.large,
-	) {
-		Column {
-			courses.forEachIndexed { index, course ->
-                if (course.course.alternativeGroup != null) Text(stringResource(R.string.meal_alternative))
-				CourseListItem(
-					index = index,
-					courseWithItems = course,
-					suggestions = suggestions,
-					onUpdate = {
-						onUpdate(index, it)
-					},
-					onDelete = {
-						onDelete(index)
-					},
-				)
-                TextButton(onClick = { onAddAlternative(index) }, enabled = !isOffline) { Text(stringResource(R.string.add_course_alternative)) }
-				HorizontalDivider(
-					modifier = Modifier.padding(
-						horizontal = if (index < courses.lastIndex) 16.dp else 0.dp,
-					),
-				)
-			}
-
-			TextButton(
-				onClick = onAddCourse,
-				enabled = !isOffline,
-				modifier = Modifier
-					.fillMaxWidth()
-					.padding(
-						horizontal = 8.dp,
-						vertical = 4.dp,
-					),
-			) {
-				Icon(
-					imageVector = Icons.Rounded.Add,
-					contentDescription = null,
-				)
-				Spacer(modifier = Modifier.width(6.dp))
-				Text(stringResource(R.string.add_course))
-			}
-		}
-	}
+    val isOffline = LocalOfflineMode.current
+    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        courses.forEachIndexed { index, course ->
+            AppCard(Modifier.fillMaxWidth()) {
+                if (course.course.alternativeGroup != null) Text(stringResource(R.string.meal_alternative), Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                CourseListItem(index, course, suggestions, onUpdate = { onUpdate(index, it) }, onDelete = { onDelete(index) })
+                TextButton(onClick = { onAddAlternative(index) }, enabled = !isOffline, modifier = Modifier.padding(horizontal = 12.dp)) {
+                    Text(stringResource(R.string.add_course_alternative))
+                }
+            }
+        }
+        TextButton(onClick = onAddCourse, enabled = !isOffline) {
+            Icon(Icons.Rounded.Add, null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.add_course))
+        }
+    }
 }
 
 @Composable
 fun EmptyCourses(
 	onAddCourse: () -> Unit,
 ) {
-	val isOffline = LocalOfflineMode.current
-	AppCard(
-		modifier = Modifier
-			.fillMaxWidth()
-			.clickable(enabled = !isOffline, onClick = onAddCourse),
-		shape = MaterialTheme.shapes.large,
-	) {
-		Column(
-			modifier = Modifier
-				.fillMaxWidth()
-				.padding(AppSpace.section),
-			horizontalAlignment = Alignment.CenterHorizontally,
-			verticalArrangement = Arrangement.spacedBy(AppSpace.item),
-		) {
-			IconContainer(
-				icon = Icons.Rounded.Restaurant,
-				size = 56.dp,
-				iconSize = 28.dp,
-			)
-
-			Text(
-				text = stringResource(R.string.courses),
-				style = MaterialTheme.typography.titleLarge,
-				fontWeight = FontWeight.Bold,
-			)
-
-			Text(
-				text = stringResource(R.string.add_course),
-				style = MaterialTheme.typography.bodyMedium,
-				color = MaterialTheme.colorScheme.primary,
-			)
-		}
-	}
+    val isOffline = LocalOfflineMode.current
+    it.matato.dietreminder.ui.components.AppEmptyState(
+        stringResource(R.string.courses), stringResource(R.string.add_course),
+        it.matato.dietreminder.ui.components.AppIllustration.EmptyMeal,
+        action = { it.matato.dietreminder.ui.components.AppButton(stringResource(R.string.add_course), onAddCourse, enabled = !isOffline) })
 }
 
 @Preview(showBackground = true)

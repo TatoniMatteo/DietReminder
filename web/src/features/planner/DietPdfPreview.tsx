@@ -1,3 +1,4 @@
+import { Button } from '../../components/ui'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { exportDiet } from '../../lib/diet-export'
@@ -39,12 +40,12 @@ export function DietPdfPreview({
       aria-label={t('Esporta PDF')}
     >
       <div className="diet-pdf-controls">
-        <button className="button secondary" onClick={onClose}>
+        <Button variant="outlined" onClick={onClose}>
           {t('Chiudi')}
-        </button>
-        <button autoFocus className="button primary" onClick={() => window.print()}>
+        </Button>
+        <Button autoFocus onClick={() => window.print()}>
           {t('Stampa / Salva PDF')}
-        </button>
+        </Button>
       </div>
       <article className="diet-pdf-document">
         <h1>{diet.name}</h1>

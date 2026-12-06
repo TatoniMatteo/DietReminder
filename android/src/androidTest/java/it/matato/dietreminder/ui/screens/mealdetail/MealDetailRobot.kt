@@ -3,6 +3,7 @@ package it.matato.dietreminder.ui.screens.mealdetail
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -31,8 +32,8 @@ class MealDetailRobot(private val composeTestRule: SemanticsNodeInteractionsProv
 	}
 
 	fun clickAddCourse() {
-		scrollTo(hasText("Aggiungi portata") or hasText("Add course"))
-		composeTestRule.onNode(hasText("Aggiungi portata") or hasText("Add course"))
+		scrollTo((hasText("Aggiungi portata") or hasText("Add course")) and hasClickAction())
+		composeTestRule.onNode((hasText("Aggiungi portata") or hasText("Add course")) and hasClickAction())
 			.performClick()
 	}
 
@@ -55,10 +56,11 @@ class MealDetailRobot(private val composeTestRule: SemanticsNodeInteractionsProv
 	}
 
 	fun clickSave() {
-		composeTestRule.onNode(
-			hasText("Salva") or hasText("Save") or hasContentDescription("Salva") or hasContentDescription(
-				"Save"))
-			.performClick()
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val save = hasText(context.getString(it.matato.dietreminder.R.string.meal_create)) or
+            hasText(context.getString(it.matato.dietreminder.R.string.meal_save_changes))
+        scrollTo(save)
+        composeTestRule.onNode(save).performClick()
 	}
 
 	fun verifyFoodItemDisplayed(name: String) {

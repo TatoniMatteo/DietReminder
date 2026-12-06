@@ -34,11 +34,11 @@ it('explains account management and persists acknowledgement before refreshing t
   const refresh = vi.fn(async () => {})
   fetchMock.mockResolvedValue(new Response('{}'))
   await act(async () => root.render(<AdminIntroduction refresh={refresh} />))
-  expect(container.textContent).toContain('puoi aiutare le altre persone')
-  expect(container.textContent).toContain('Puoi cambiare questi permessi anche in seguito')
-  expect(container.querySelectorAll('.admin-introduction-point svg')).toHaveLength(3)
+  expect(document.body.textContent).toContain('puoi aiutare le altre persone')
+  expect(document.body.textContent).toContain('Puoi cambiare questi permessi anche in seguito')
+  expect(document.body.querySelectorAll('.admin-introduction-point svg')).toHaveLength(3)
   await act(async () =>
-    [...container.querySelectorAll('button')]
+    [...document.body.querySelectorAll('button')]
       .find((x) => x.textContent === 'Ho capito, continua')!
       .click(),
   )
@@ -50,12 +50,12 @@ it('keeps the introduction visible and offers a retry when acknowledgement fails
   const refresh = vi.fn(async () => {})
   fetchMock.mockRejectedValueOnce(new TypeError('offline'))
   await act(async () => root.render(<AdminIntroduction refresh={refresh} />))
-  const confirm = [...container.querySelectorAll('button')].find(
+  const confirm = [...document.body.querySelectorAll('button')].find(
     (x) => x.textContent === 'Ho capito, continua',
   )!
   await act(async () => confirm.click())
-  expect(container.querySelector('dialog')?.open).toBe(true)
-  expect(container.querySelector('[role=alert]')).not.toBeNull()
+  expect(document.body.querySelector('dialog')?.open).toBe(true)
+  expect(document.body.querySelector('[role=alert]')).not.toBeNull()
   expect(refresh).not.toHaveBeenCalled()
   fetchMock.mockResolvedValueOnce(new Response('{}'))
   await act(async () => confirm.click())

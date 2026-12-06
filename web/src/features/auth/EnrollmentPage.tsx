@@ -3,7 +3,7 @@ import { MailCheck, Clock3, CircleX } from 'lucide-react'
 import { t } from '../../lib/i18n'
 import { api } from '../../lib/api'
 import type { Account, Enrollment } from '../../lib/types'
-import { ErrorNotice, Spinner } from '../../components/ui'
+import { ErrorNotice, Spinner, Illustration } from '../../components/ui'
 import { LanguageSelector } from '../../components/LanguageSelector'
 export const enrollmentLabels: Record<string, string> = {
   PENDING_EMAIL: 'Verifica la tua email',
@@ -121,6 +121,7 @@ export function EnrollmentPage({
               </button>
             </>
           )}
+          {status === 'PENDING_APPROVAL' && <Illustration name="enrollment" />}
           {status === 'PENDING_APPROVAL' && (
             <p>
               {t(

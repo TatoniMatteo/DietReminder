@@ -15,3 +15,16 @@ declare global {
   }
 }
 export const appearance = window.DietReminderAppearance
+
+/** Read effective tokens after the existing bootstrap has applied user preferences. */
+export function readThemeAppearance() {
+  const root = document.documentElement
+  const styles = getComputedStyle(root)
+  return {
+    mode: root.dataset.theme === 'light' ? ('light' as const) : ('dark' as const),
+    compact: root.dataset.compact === 'true',
+    reducedMotion:
+      root.dataset.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches,
+    color: (name: string) => styles.getPropertyValue(`--${name}`).trim(),
+  }
+}

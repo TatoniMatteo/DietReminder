@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import it.matato.dietreminder.ui.theme.AppMotion
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -55,7 +56,7 @@ class AppNavigator(val navController: NavHostController) {
 	}
 
 	fun isRootDestination(route: String?): Boolean {
-		return route?.contains("SettingsDetailRoute") != true && RootDestination.entries.any { it.matches(route) }
+		return RootDestination.entries.any { it.isRoot(route) }
 	}
 }
 
@@ -68,7 +69,7 @@ fun AppNavigation(
 	val navigator = AppNavigator(navController)
 
 	NavHost(
-		modifier = Modifier.padding(contentPadding),
+		modifier = Modifier.padding(contentPadding).consumeWindowInsets(contentPadding),
 		navController = navController,
 		startDestination = WeekRoute(),
 		enterTransition = {

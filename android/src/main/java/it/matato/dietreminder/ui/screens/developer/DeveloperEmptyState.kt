@@ -14,8 +14,8 @@ import it.matato.dietreminder.ui.theme.AppSpace
 @Composable
 internal fun DeveloperEmptyState(title: String, description: String, icon: ImageVector) {
     AppCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(AppSpace.card), verticalArrangement = Arrangement.spacedBy(AppSpace.item)) {
-            Icon(icon, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.padding(AppSpace.card), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Icon(icon, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

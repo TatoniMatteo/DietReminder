@@ -1,3 +1,4 @@
+import { itemAction } from './helpers/shopping'
 import { test, expect, createList, addItem, seed, workspace } from './helpers/integration'
 
 test('custom shopping items keep separate usage and purchase days, category and quantities', async ({
@@ -6,20 +7,22 @@ test('custom shopping items keep separate usage and purchase days, category and 
   await createList(page)
   await addItem(page, 'Mele', '2', '1')
   await page.getByRole('button', { name: 'Lunedì', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Acquistato: Mele', exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('checkbox', { name: 'Da acquistare: Mele', exact: true }),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'Martedì', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Acquistato: Mele', exact: true })).toHaveCount(0)
+  await expect(
+    page.getByRole('checkbox', { name: 'Da acquistare: Mele', exact: true }),
+  ).toHaveCount(0)
   await page.getByRole('button', { name: 'Tutti', exact: true }).click()
-  await page.getByRole('button', { name: 'Organizza Mele', exact: true }).click()
+  await itemAction(page, 'Mele', 'organize')
   await page.getByLabel('Nome alimento', { exact: true }).fill('Pere')
   await page.getByLabel('Quantità', { exact: true }).fill('3')
   await page.getByLabel('Categoria', { exact: true }).fill('Mercato')
   await page.getByRole('button', { name: 'Salva alimento' }).click()
   await expect(page.getByRole('region', { name: 'Organizza alimento' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Acquistato: Pere', exact: true }).click()
-  await expect(
-    page.getByRole('button', { name: 'Da acquistare: Pere', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('checkbox', { name: 'Da acquistare: Pere', exact: true }).click()
+  await expect(page.getByRole('checkbox', { name: 'Acquistato: Pere', exact: true })).toBeChecked()
   await page.reload()
   expect((await workspace(page.request)).snapshot.items[0]).toMatchObject({
     name: 'Pere',
@@ -31,12 +34,11 @@ test('custom shopping items keep separate usage and purchase days, category and 
     isBought: true,
   })
   await expect(page.getByRole('heading', { name: 'Mercato', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Da acquistare: Pere', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Acquistato: Pere', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  )
-  await page.getByRole('button', { name: 'Rimuovi Pere', exact: true }).click()
+  await page.getByRole('checkbox', { name: 'Acquistato: Pere', exact: true }).click()
+  await expect(
+    page.getByRole('checkbox', { name: 'Da acquistare: Pere', exact: true }),
+  ).not.toBeChecked()
+  await itemAction(page, 'Pere', 'remove')
   await expect(page.getByRole('button', { name: 'Organizza Pere', exact: true })).toHaveCount(0)
   expect((await workspace(page.request)).snapshot.items).toEqual([])
 })
@@ -47,25 +49,25 @@ test('fresh portions are purchased independently and removing the item removes a
   const original = await seed(page)
   await page.getByRole('link', { name: 'La spesa', exact: true }).click()
   await page
-    .getByRole('button', { name: 'Acquistato: Insalata fresca, Lunedì', exact: true })
+    .getByRole('checkbox', { name: 'Da acquistare: Insalata fresca, Lunedì', exact: true })
     .click()
   await expect(
-    page.getByRole('button', { name: 'Da acquistare: Insalata fresca, Lunedì', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+    page.getByRole('checkbox', { name: 'Acquistato: Insalata fresca, Lunedì', exact: true }),
+  ).toBeChecked()
   let saved = (await workspace(page.request)).snapshot
   expect(saved.items[0].isBought).toBe(false)
   expect(saved.days.map((d) => d.isBought)).toEqual([true, false])
   await page
-    .getByRole('button', { name: 'Acquistato: Insalata fresca, Martedì', exact: true })
+    .getByRole('checkbox', { name: 'Da acquistare: Insalata fresca, Martedì', exact: true })
     .click()
   await expect(
-    page.getByRole('button', { name: 'Da acquistare: Insalata fresca, Martedì', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+    page.getByRole('checkbox', { name: 'Acquistato: Insalata fresca, Martedì', exact: true }),
+  ).toBeChecked()
   saved = (await workspace(page.request)).snapshot
   expect(saved.items[0].isBought).toBe(true)
   expect(saved.days.every((d) => d.isBought)).toBe(true)
   await page.reload()
-  await page.getByRole('button', { name: 'Rimuovi Insalata fresca', exact: true }).first().click()
+  await itemAction(page, 'Insalata fresca', 'remove')
   await expect(page.getByRole('button', { name: /Organizza Insalata fresca/ })).toHaveCount(0)
   saved = (await workspace(page.request)).snapshot
   expect(saved.items).toEqual([])
@@ -80,7 +82,9 @@ test('lists are isolated; deleting one cascades its items but preserves the othe
   await createList(page, 'Dispensa', 'Piano completo')
   await addItem(page, 'Sale')
   await page.getByRole('button', { name: /Spesa collegata.*da acquistare/ }).click()
-  await expect(page.getByRole('button', { name: 'Acquistato: Sale', exact: true })).toHaveCount(0)
+  await expect(
+    page.getByRole('checkbox', { name: 'Da acquistare: Sale', exact: true }),
+  ).toHaveCount(0)
   await page.getByRole('button', { name: 'Rimuovi lista', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Annulla', exact: true }).click()
   expect((await workspace(page.request)).snapshot.lists).toHaveLength(2)

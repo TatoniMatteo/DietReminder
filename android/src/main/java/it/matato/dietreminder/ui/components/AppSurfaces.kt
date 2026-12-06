@@ -15,10 +15,10 @@ import it.matato.dietreminder.ui.theme.LocalCompactLayout
 @Composable
 fun AppCard(
     modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.large,
+    shape: Shape = MaterialTheme.shapes.medium,
     colors: CardColors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     elevation: CardElevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    border: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+    border: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(modifier = modifier, shape = shape, colors = colors, elevation = elevation, border = border, content = content)
@@ -59,5 +59,66 @@ fun AppTopBar(
             }
             Row(verticalAlignment = Alignment.CenterVertically, content = actions)
         }
+    }
+}
+
+@Composable
+fun AppPageHeader(
+    title: String,
+    description: String? = null,
+    action: (@Composable () -> Unit)? = null,
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpace.item)) {
+        Text(title, style = MaterialTheme.typography.headlineSmall)
+        description?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        action?.invoke()
+    }
+}
+
+@Composable
+fun AppSectionHeader(
+    title: String,
+    description: String? = null,
+    action: (@Composable () -> Unit)? = null,
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpace.item)) {
+        Text(title, style = MaterialTheme.typography.titleLarge)
+        description?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        action?.invoke()
+    }
+}
+
+/** The row itself is static, keeping its trailing action independently accessible. */
+@Composable
+fun AppListRow(
+    title: String,
+    description: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    action: (@Composable () -> Unit)? = null,
+) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = AppSpace.item),
+        horizontalArrangement = Arrangement.spacedBy(AppSpace.item), verticalAlignment = Alignment.CenterVertically) {
+        leading?.invoke()
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            description?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        action?.invoke()
+    }
+}
+
+@Composable
+fun AppFormActions(
+    primaryLabel: String,
+    cancelLabel: String,
+    onSave: () -> Unit,
+    onCancel: () -> Unit,
+    busy: Boolean = false,
+    enabled: Boolean = true,
+) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpace.item, Alignment.End),
+        verticalArrangement = Arrangement.spacedBy(AppSpace.item)) {
+        AppButton(cancelLabel, onCancel, style = AppButtonStyle.Text, enabled = !busy)
+        AppButton(primaryLabel, onSave, enabled = enabled, busy = busy)
     }
 }

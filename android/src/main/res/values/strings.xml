@@ -517,4 +517,12 @@
     <string name="pdf_no_meals">No planned meals.</string>
     <string name="pdf_alternative">Alternative %1$d</string>
     <string name="export_json_name">Export %1$s as JSON</string>
+    <string name="week_or">Or</string>
+    <string name="meal_data">Meal details</string>
+    <string name="meal_create">Create meal</string>
+    <string name="meal_save_changes">Save changes</string>
+    <string name="meal_discard_title">Leave without saving?</string>
+    <string name="meal_discard_message">Unsaved changes will be lost.</string>
+    <string name="meal_discard_action">Discard changes</string>
+    <string name="meal_delete_confirmation">Delete this meal and its ingredients?</string>
 </resources>

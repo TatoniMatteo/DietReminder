@@ -2,6 +2,10 @@ package it.matato.dietreminder.ui.screens.week
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -30,7 +34,7 @@ fun WeekDaySelector(days: List<DayOfWeek>, selectedPage: Int, today: DayOfWeek, 
     val locale = LocalLocale.current.platformLocale
     val monday = LocalDate.now().with(DayOfWeek.MONDAY)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = AppSpace.group).selectableGroup(),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = AppSpace.group).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(AppSpace.small),
     ) {
         days.forEachIndexed { index, day ->
@@ -46,7 +50,8 @@ fun WeekDaySelector(days: List<DayOfWeek>, selectedPage: Int, today: DayOfWeek, 
                 tween(AppMotion.quick), label = "dayForeground",
             )
             Column(
-                Modifier.weight(1f).clip(MaterialTheme.shapes.large).background(background)
+                Modifier.widthIn(min = 48.dp).heightIn(min = 64.dp).clip(MaterialTheme.shapes.small).background(background)
+                    .border(BorderStroke(if (isToday) 2.dp else 0.dp, if (isToday) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent), MaterialTheme.shapes.small)
                     .selectable(selected, onClick = { onDaySelected(index) }, role = Role.Tab)
                     .semantics { contentDescription = date.format(DateTimeFormatter.ofPattern("EEEE d MMMM", locale)) }
                     .padding(vertical = AppSpace.item),

@@ -40,7 +40,7 @@ internal fun widgetOpen(context: Context, path: String): Action = actionStartAct
 @Composable
 internal fun WidgetAction(label: String, scheme: ColorScheme, action: Action, icon: Int? = null, tonal: Boolean = true) {
     Box(GlanceModifier.height(48.dp).let { if (icon == null) it else it.width(48.dp) }
-        .let { if (tonal) it.background(scheme.secondaryContainer).cornerRadius(24.dp) else it }
+        .let { if (tonal) it.background(scheme.secondaryContainer).cornerRadius(12.dp) else it }
         .clickable(action).let { if (icon == null) it.padding(horizontal = 16.dp) else it }, contentAlignment = Alignment.Center) {
         if (icon == null) Text(label, style = TextStyle(color = ColorProvider(scheme.onSecondaryContainer), fontSize = 12.sp, fontWeight = FontWeight.Bold), maxLines = 1)
         else Image(ImageProvider(icon), label, GlanceModifier.size(20.dp), colorFilter = ColorFilter.tint(ColorProvider(scheme.onSecondaryContainer)))
@@ -50,12 +50,12 @@ internal fun WidgetAction(label: String, scheme: ColorScheme, action: Action, ic
 internal fun WidgetBrand(context: Context, title: String, subtitle: String, scheme: ColorScheme, open: Action, showSubtitle: Boolean = true) {
     Row(GlanceModifier.fillMaxWidth().clickable(open), verticalAlignment = Alignment.CenterVertically) {
         Column(GlanceModifier.defaultWeight()) {
-            Text(title, style = TextStyle(color = ColorProvider(scheme.onSurface), fontSize = 15.sp, fontWeight = FontWeight.Bold), maxLines = 1)
-            if (showSubtitle) Text(subtitle, style = TextStyle(color = ColorProvider(scheme.onSurfaceVariant), fontSize = 11.sp), maxLines = 1)
+            Text(title, style = TextStyle(color = ColorProvider(scheme.onSurface), fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+            if (showSubtitle) Text(subtitle, style = TextStyle(color = ColorProvider(scheme.onSurfaceVariant), fontSize = 12.sp), maxLines = 1)
         }
         Spacer(GlanceModifier.width(8.dp))
         Image(ImageProvider(R.drawable.widget_open), context.getString(R.string.widget_open_app), GlanceModifier.size(18.dp), colorFilter = ColorFilter.tint(ColorProvider(scheme.onSurfaceVariant)))
     }
 }
 @Composable
-internal fun GlanceModifier.widgetSurface(scheme: ColorScheme): GlanceModifier = fillMaxSize().background(scheme.surfaceContainerLow).cornerRadius(24.dp).padding(if (LocalSize.current.width < 240.dp || LocalSize.current.height < 220.dp) 12.dp else 16.dp)
+internal fun GlanceModifier.widgetSurface(scheme: ColorScheme): GlanceModifier = fillMaxSize().background(scheme.surfaceContainerLow).cornerRadius(16.dp).padding(if (LocalSize.current.width < 240.dp || LocalSize.current.height < 220.dp) 12.dp else 16.dp)

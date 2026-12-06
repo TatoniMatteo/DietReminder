@@ -1,5 +1,7 @@
 package it.matato.dietreminder.ui
 
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasClickAction
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -63,7 +65,7 @@ class OfflineWriteControlsFunctionalTest {
 		showOffline {
 			DietsContent(emptyList(), {}, {}, {}, {}, {}, {})
 		}
-		composeTestRule.onNodeWithContentDescription(context.getString(R.string.new_diet)).assertIsNotEnabled()
+		composeTestRule.onNode(hasText(context.getString(R.string.new_diet)) and hasClickAction()).assertIsNotEnabled()
 	}
 
 	@Test
@@ -173,7 +175,7 @@ class OfflineWriteControlsFunctionalTest {
 		showOffline {
 			ShoppingListsContent(emptyList(), onSelectList = {}, onIngredientsClick = {}, onCreateClick = {}, onDeleteList = {}, onRenameList = { _, _ -> })
 		}
-		composeTestRule.onNodeWithContentDescription(context.getString(R.string.new_shopping_list)).assertIsNotEnabled()
+		composeTestRule.onNode(hasText(context.getString(R.string.new_shopping_list)) and hasClickAction()).assertIsNotEnabled()
 	}
 
 	@Test

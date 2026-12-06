@@ -140,7 +140,7 @@ fun IngredientsContent(
 					top = 12.dp,
 					bottom = 32.dp,
 				),
-				verticalArrangement = Arrangement.spacedBy(AppSpace.item),
+				verticalArrangement = Arrangement.spacedBy(24.dp),
 			) {
 				if (ingredients.isEmpty()) {
 					item {
@@ -305,26 +305,11 @@ private fun IngredientOccurrenceRow(occurrence: IngredientOccurrence) {
 
 @Composable
 private fun EmptyIngredientsState() {
-	Column(
-		modifier = Modifier
-			.fillMaxWidth()
-			.padding(vertical = 48.dp),
-		horizontalAlignment = Alignment.CenterHorizontally,
-		verticalArrangement = Arrangement.spacedBy(AppSpace.item),
-	) {
-		IconContainer(
-			icon = Icons.Rounded.Restaurant,
-			size = 64.dp,
-			iconSize = 32.dp,
-		)
-
-		Text(
-			text = stringResource(R.string.no_ingredients_in_diet),
-			style = MaterialTheme.typography.titleMedium,
-			fontWeight = FontWeight.SemiBold,
-			color = MaterialTheme.colorScheme.onSurfaceVariant,
-		)
-	}
+    it.matato.dietreminder.ui.components.AppEmptyState(
+        title = stringResource(R.string.ingredients_title),
+        description = stringResource(R.string.no_ingredients_in_diet),
+        illustration = it.matato.dietreminder.ui.components.AppIllustration.EmptyIngredients,
+    )
 }
 
 @Preview(showBackground = true)

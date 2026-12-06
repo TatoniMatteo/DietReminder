@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -48,12 +49,12 @@ internal fun ServerConfigurationContent(
     BackHandler(enabled = canCancel && !busy, onBack = onCancel)
     Surface(Modifier.fillMaxSize()) {
         Column(
-            Modifier.fillMaxSize().systemBarsPadding().imePadding()
+            Modifier.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 440.dp).systemBarsPadding().imePadding()
                 .verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.server_configure), style = MaterialTheme.typography.headlineLarge)
+            Text(stringResource(R.string.server_configure), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.server_description), style = MaterialTheme.typography.bodyLarge)
             OutlinedTextField(
                 value = address, onValueChange = { address = it; invalid = false },

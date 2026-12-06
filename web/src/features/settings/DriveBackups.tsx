@@ -12,7 +12,7 @@ import {
 import { api } from '../../lib/api'
 import type { Backup, DriveStatus } from '../../lib/types'
 import { useWorkspace } from '../../app/WorkspaceContext'
-import { ConfirmDialog, ErrorNotice, Spinner } from '../../components/ui'
+import { ConfirmDialog, ErrorNotice, Spinner, EmptyState } from '../../components/ui'
 export function DriveBackups() {
   const { workspace, refresh } = useWorkspace()
   const [status, setStatus] = useState<DriveStatus | null>(null)
@@ -208,9 +208,11 @@ export function DriveBackups() {
                 </button>
               </div>
               {backups.length === 0 && (
-                <p className="muted small">
-                  {t('Non hai ancora creato una copia. È un buon momento per farlo.')}
-                </p>
+                <EmptyState
+                  illustration="backup"
+                  title={t('Le tue copie')}
+                  description={t('Non hai ancora creato una copia. È un buon momento per farlo.')}
+                />
               )}
               {backups.map((backup) => (
                 <div className="backup-row" key={backup.id}>

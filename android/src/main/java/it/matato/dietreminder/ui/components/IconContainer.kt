@@ -20,7 +20,7 @@ import it.matato.dietreminder.ui.theme.DietTheme
 fun IconContainer(
 	icon: ImageVector,
 	size: Dp = 40.dp,
-	iconSize: Dp = 21.dp,
+	iconSize: Dp = 24.dp,
 ) {
 	Box(
 		modifier = Modifier

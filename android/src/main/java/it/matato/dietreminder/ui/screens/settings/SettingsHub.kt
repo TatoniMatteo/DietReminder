@@ -34,9 +34,9 @@ internal fun SettingsAccountSummary(onClick: () -> Unit) {
     val state = vm?.account?.collectAsState()?.value
     AppCard(Modifier.fillMaxWidth().testTag("settingsAccountSummary").clickable(onClick = onClick)) {
         Row(Modifier.padding(AppSpace.card), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpace.item)) {
-            Icon(Icons.Rounded.AccountCircle, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Rounded.AccountCircle, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f)) {
-                Text(state?.session?.account?.username ?: stringResource(R.string.settings_page_account), style = MaterialTheme.typography.titleLarge)
+                Text(state?.session?.account?.username ?: stringResource(R.string.settings_page_account), style = MaterialTheme.typography.titleMedium)
                 Text(state?.session?.account?.email ?: stringResource(R.string.account_local_mode), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)

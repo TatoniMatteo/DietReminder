@@ -1,11 +1,11 @@
 import { isPasswordValid } from '../../lib/password'
 import { t } from '../../lib/i18n'
-import { useState, type FormEvent } from 'react'
-import { ArrowRight, CalendarDays, ShoppingBasket, Utensils, Sparkles } from 'lucide-react'
+import { useState, type FormEvent, type PointerEvent } from 'react'
+import { ArrowRight, Sparkles } from 'lucide-react'
 import { api } from '../../lib/api'
 import type { Providers, WebSession } from '../../lib/types'
 import { GoogleButton } from './GoogleButton'
-import { ErrorNotice, Spinner } from '../../components/ui'
+import { ErrorNotice, Spinner, Illustration } from '../../components/ui'
 import { PasswordCriteria } from '../../components/PasswordCriteria'
 import { LanguageSelector } from '../../components/LanguageSelector'
 export function AuthPage({
@@ -24,6 +24,22 @@ export function AuthPage({
   const [notice, setNotice] = useState(initialNotice)
   const [busy, setBusy] = useState(false)
   const [draftPassword, setDraftPassword] = useState('')
+  function moveArtwork(event: PointerEvent<HTMLElement>) {
+    if (event.pointerType !== 'mouse') return
+    const bounds = event.currentTarget.getBoundingClientRect()
+    event.currentTarget.style.setProperty(
+      '--art-x',
+      `${((event.clientX - bounds.left) / bounds.width - 0.5) * 24}px`,
+    )
+    event.currentTarget.style.setProperty(
+      '--art-y',
+      `${((event.clientY - bounds.top) / bounds.height - 0.5) * 20}px`,
+    )
+  }
+  function resetArtwork(event: PointerEvent<HTMLElement>) {
+    event.currentTarget.style.setProperty('--art-x', '0px')
+    event.currentTarget.style.setProperty('--art-y', '0px')
+  }
   function changeMode(value: typeof mode) {
     setMode(value)
     setDraftPassword('')
@@ -77,7 +93,7 @@ export function AuthPage({
   }
   return (
     <div className="auth-page">
-      <section className="auth-story">
+      <section className="auth-story" onPointerMove={moveArtwork} onPointerLeave={resetArtwork}>
         <div className="brand">
           <span className="brand-icon">
             <span className="brand-logo" aria-hidden="true" />
@@ -101,32 +117,46 @@ export function AuthPage({
             <br />
             {t('Il tuo percorso alimentare, sempre con te.')}
           </p>
-          <div className="story-preview">
-            <div className="story-date">
-              <CalendarDays size={18} />
-              {t('La tua settimana')}
-              <span className="tag">{t('In equilibrio')}</span>
-            </div>
-            <div className="preview-meal">
-              <span className="meal-icon breakfast">
-                <Utensils size={19} />
-              </span>
-              <span>
-                {t('Una buona colazione')}
-                <small>{t('Il modo migliore per cominciare')}</small>
-              </span>
-              <strong>08:00</strong>
-            </div>
-            <div className="preview-meal">
-              <span className="meal-icon lunch">
-                <ShoppingBasket size={19} />
-              </span>
-              <span>
-                {t('La spesa, già organizzata')}
-                <small>{t('Solo quello che ti serve')}</small>
-              </span>
-              <ArrowRight size={18} />
-            </div>
+          <div className="auth-illustration">
+            <svg className="auth-orbits" viewBox="0 0 480 320" fill="none" aria-hidden="true">
+              <g className="auth-orbit-back">
+                <ellipse
+                  cx="240"
+                  cy="166"
+                  rx="208"
+                  ry="116"
+                  stroke="var(--primary)"
+                  strokeOpacity=".18"
+                  strokeDasharray="4 10"
+                  transform="rotate(-16 240 166)"
+                />
+                <circle cx="390" cy="95" r="34" fill="var(--primary)" fillOpacity=".1" />
+                <path
+                  d="M50 220C34 174 60 136 100 132C108 173 91 205 50 220Z"
+                  fill="var(--secondary)"
+                  fillOpacity=".18"
+                />
+              </g>
+              <g className="auth-orbit-front">
+                <circle cx="87" cy="83" r="12" fill="var(--accent)" fillOpacity=".65" />
+                <circle
+                  cx="400"
+                  cy="238"
+                  r="19"
+                  stroke="var(--secondary)"
+                  strokeOpacity=".5"
+                  strokeWidth="2"
+                />
+                <path
+                  d="M345 38V54M337 46H353M115 260V272M109 266H121"
+                  stroke="var(--primary)"
+                  strokeOpacity=".55"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </g>
+            </svg>
+            <Illustration name="auth-welcome" />
           </div>
           <div className="story-footer">
             <span className="dot" />

@@ -1,5 +1,7 @@
 package it.matato.dietreminder.ui.screens.importdiet
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.material3.FilledTonalIconButton
 import it.matato.dietreminder.ui.theme.AppSpace
 import it.matato.dietreminder.ui.components.AppTopBar
@@ -22,25 +24,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import it.matato.dietreminder.ui.icons.AppIcons as Icons
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -182,8 +179,19 @@ fun ImportDietContent(
                 top = 12.dp,
                 bottom = 32.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(AppSpace.group),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
+            errorMessage?.let { message ->
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        it.matato.dietreminder.ui.components.AppErrorNotice(message)
+                        it.matato.dietreminder.ui.components.AppButton(
+                            label = stringResource(R.string.cancel), onClick = onDismissError,
+                            style = it.matato.dietreminder.ui.components.AppButtonStyle.Text,
+                        )
+                    }
+                }
+            }
             item {
                 SecondaryTabRow(selectedTabIndex = tabIndex) {
                     Tab(
@@ -210,14 +218,14 @@ fun ImportDietContent(
                             label = { Text(stringResource(R.string.json_content)) },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(180.dp),
-                            shape = MaterialTheme.shapes.medium,
+                                .height(160.dp),
+                            shape = MaterialTheme.shapes.small,
                         )
 
                         Button(
                             onClick = onAnalyzeTextClick,
                             enabled = jsonText.isNotBlank(),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier,
                         ) {
                             Icon(Icons.Rounded.Preview, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
@@ -232,7 +240,7 @@ fun ImportDietContent(
                 item {
                     AppCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.large,
+                        shape = MaterialTheme.shapes.medium,
                     ) {
                         Box(
                             modifier = Modifier
@@ -262,18 +270,13 @@ fun ImportDietContent(
                         diet = parsedDiet,
                         isConflict = isConflict,
                         onConfirmImport = onConfirmImport,
+                        onCancel = onBack,
                     )
                 }
             }
         }
     }
 
-    errorMessage?.let { msg ->
-        ImportErrorRedDialog(
-            errorMessage = msg,
-            onDismiss = onDismissError,
-        )
-    }
 }
 
 @Composable
@@ -281,14 +284,15 @@ private fun DietPreviewCard(
     diet: DietExport,
     isConflict: Boolean,
     onConfirmImport: () -> Unit,
+    onCancel: () -> Unit,
 ) {
     AppCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.medium,
     ) {
         Column(
             modifier = Modifier.padding(AppSpace.card),
-            verticalArrangement = Arrangement.spacedBy(AppSpace.group),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -296,7 +300,7 @@ private fun DietPreviewCard(
             ) {
                 Text(
                     text = diet.name,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
@@ -378,66 +382,14 @@ private fun DietPreviewCard(
                 }
             }
 
-            Button(
-                onClick = onConfirmImport,
+            it.matato.dietreminder.ui.components.AppFormActions(
+                primaryLabel = if (isConflict) "Sovrascrivi e Salva Dieta" else "Conferma e Salva Dieta",
+                cancelLabel = stringResource(R.string.cancel),
+                onSave = onConfirmImport, onCancel = onCancel,
                 enabled = !LocalOfflineMode.current,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.Rounded.CheckCircle, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = if (isConflict) "Sovrascrivi e Salva Dieta" else "Conferma e Salva Dieta",
-                    fontWeight = FontWeight.Bold,
-                )
-            }
+            )
         }
     }
-}
-
-@Composable
-private fun ImportErrorRedDialog(
-    errorMessage: String,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                imageVector = Icons.Rounded.ErrorOutline,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(40.dp),
-            )
-        },
-        title = {
-            Text(
-                text = stringResource(R.string.import_error_title),
-                color = MaterialTheme.colorScheme.error,
-                fontWeight = FontWeight.Bold,
-            )
-        },
-        text = {
-            Text(
-                text = errorMessage,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                ),
-            ) {
-                Text(
-                    text = "Capito",
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-        },
-    )
 }
 
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true)

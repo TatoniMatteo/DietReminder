@@ -1,12 +1,24 @@
+import { Menu, MenuItem } from '@mui/material'
 import { DietPdfPreview } from './DietPdfPreview'
 import { downloadDietJson } from '../../lib/diet-export'
 import { ImportDietDialog } from './ImportDietDialog'
 import { usePermission } from '../../lib/access'
 import { t } from '../../lib/i18n'
 import { useState, useRef, type FormEvent } from 'react'
-import { Leaf, Plus, Check, CalendarDays, Pencil, Trash2, ArrowUpRight } from 'lucide-react'
+import { Plus, Check, CalendarDays, Pencil, Trash2, ArrowUpRight, MoreVertical } from 'lucide-react'
 import { useWorkspace } from '../../app/WorkspaceContext'
-import { EmptyState, Modal, ConfirmDialog, Spinner, ErrorNotice } from '../../components/ui'
+import {
+  Button,
+  IconButton,
+  Chip,
+  TextField,
+  PageHeader,
+  FormActions,
+  EmptyState,
+  Modal,
+  ConfirmDialog,
+  ErrorNotice,
+} from '../../components/ui'
 import { nextId, removeDiet } from '../../lib/workspace'
 import type { Diet } from '../../lib/types'
 export function DietsPage({ navigate }: { navigate: (route: string) => void }) {
@@ -25,6 +37,7 @@ export function DietsPage({ navigate }: { navigate: (route: string) => void }) {
     draftVersion.current = workspace!.version
     setDeleting(value)
   }
+  const [menu, setMenu] = useState<{ element: HTMLElement; diet: Diet } | null>(null)
   const [pdfDietId, setPdfDietId] = useState<number | null>(null)
   const [importing, setImporting] = useState(false)
   const [editing, setEditing] = useState<Diet | 'new' | null>(null)
@@ -58,123 +71,136 @@ export function DietsPage({ navigate }: { navigate: (route: string) => void }) {
           {t('Questa sezione è disponibile in sola lettura con i tuoi permessi.')}
         </p>
       )}
-      <div className="page-heading">
-        <div>
-          <span className="eyebrow">{t('LA BASE DELLE TUE ABITUDINI')}</span>
-          <h1>
-            {t('I tuoi piani')}
-            <span className="heading-dot">.</span>
-          </h1>
-          <p className="muted">{t('Organizza la settimana a modo tuo.')}</p>
-        </div>
-        <div className="heading-actions">
-          <button className="button secondary" disabled={saving} onClick={() => setImporting(true)}>
-            {t('Importa dieta da JSON')}
-          </button>
-          <button className="button primary" onClick={() => startEdit('new')} disabled={saving}>
-            <Plus size={19} />
-            {t('Nuovo piano')}
-          </button>
-        </div>
-      </div>
-      {s.diets.length === 0 ? (
-        <EmptyState
-          icon={<Leaf size={30} />}
-          title={t('Ogni abitudine inizia da qui')}
-          description={t(
-            'Dai un nome al tuo piano alimentare e comincia a riempirlo di buone idee.',
-          )}
+      <div className="plans-r7">
+        <PageHeader
+          title={t('I tuoi piani')}
+          description={t('Organizza la settimana a modo tuo.')}
           action={
-            <button className="button secondary" onClick={() => startEdit('new')}>
-              {t('Crea un piano')}
-            </button>
+            <div className="heading-actions">
+              <Button variant="outlined" disabled={saving} onClick={() => setImporting(true)}>
+                {t('Importa dieta da JSON')}
+              </Button>
+              <Button
+                startIcon={<Plus size={18} />}
+                onClick={() => startEdit('new')}
+                disabled={saving}
+              >
+                {t('Nuovo piano')}
+              </Button>
+            </div>
           }
         />
-      ) : (
-        <div className="diet-grid">
-          {s.diets.map((diet, i) => (
-            <article key={diet.id} className={`diet-card surface ${diet.isActive ? 'active' : ''}`}>
-              <div className="diet-top">
-                <span className={`diet-number color-${i % 3}`}>
-                  <Leaf size={26} />
-                </span>
-                {diet.isActive && (
-                  <span className="tag">
-                    <span className="dot" />
-                    {t('Piano attivo')}
-                  </span>
-                )}
-                <div className="diet-tools">
-                  <button
-                    className="icon-button"
-                    aria-label={t('Modifica {0}', { '0': diet.name })}
-                    onClick={() => startEdit(diet)}
-                  >
-                    <Pencil size={17} />
-                  </button>
-                  <button
-                    className="icon-button"
-                    aria-label={t('Rimuovi {0}', { '0': diet.name })}
-                    onClick={() => startDelete(diet)}
-                  >
-                    <Trash2 size={17} />
-                  </button>
+        {error && !editing && !deleting && !importing && <ErrorNotice message={error} />}
+        {s.diets.length === 0 ? (
+          <EmptyState
+            illustration="empty-plans"
+            title={t('Ogni abitudine inizia da qui')}
+            description={t(
+              'Dai un nome al tuo piano alimentare e comincia a riempirlo di buone idee.',
+            )}
+            action={
+              <Button variant="outlined" disabled={saving} onClick={() => startEdit('new')}>
+                {t('Crea un piano')}
+              </Button>
+            }
+          />
+        ) : (
+          <div className="diet-grid">
+            {s.diets.map((diet) => (
+              <article
+                key={diet.id}
+                className={`diet-card surface ${diet.isActive ? 'active' : ''}`}
+              >
+                <div className="diet-top">
+                  {diet.isActive && <Chip kind="status" label={t('Piano attivo')} />}
+                  <div className="diet-tools">
+                    <IconButton
+                      label={t('Azioni per {0}', { '0': diet.name })}
+                      aria-haspopup="menu"
+                      aria-expanded={menu?.diet.id === diet.id}
+                      onClick={(event) => setMenu({ element: event.currentTarget, diet })}
+                    >
+                      <MoreVertical size={20} />
+                    </IconButton>
+                  </div>
                 </div>
-              </div>
-              <h2>{diet.name}</h2>
-              <p className="muted">
-                <CalendarDays size={16} /> {s.meals.filter((x) => x.dietId === diet.id).length}{' '}
-                {t('pasti ·')}{' '}
-                {new Set(s.meals.filter((x) => x.dietId === diet.id).map((x) => x.dayOfWeek)).size}{' '}
-                {t('giorni organizzati')}
-              </p>
-              <div className="heading-actions">
-                <button
-                  className="button secondary small"
-                  onClick={() => downloadDietJson(s, diet.id)}
-                >
-                  {t('Esporta JSON')}
-                </button>
-                <button className="button secondary small" onClick={() => setPdfDietId(diet.id)}>
-                  {t('Esporta PDF')}
-                </button>
-              </div>
-              <div className="diet-footer">
-                <button className="text-button" onClick={() => navigate(`week?diet=${diet.id}`)}>
-                  {t('Vai alla settimana')}
-                  <ArrowUpRight size={16} />
-                </button>
-                <button
-                  disabled={diet.isActive || saving}
-                  className="button secondary small"
-                  onClick={() => {
-                    void save({
-                      ...s,
-                      diets: s.diets.map((x) => ({ ...x, isActive: x.id === diet.id })),
-                    })
-                  }}
-                >
-                  {diet.isActive ? (
-                    <>
-                      <Check size={15} />
-                      {t('In uso')}
-                    </>
-                  ) : (
-                    t('Usa questo piano')
-                  )}
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
+                <h2>{diet.name}</h2>
+                <p className="muted">
+                  <CalendarDays size={16} /> {s.meals.filter((x) => x.dietId === diet.id).length}{' '}
+                  {t('pasti ·')}{' '}
+                  {
+                    new Set(s.meals.filter((x) => x.dietId === diet.id).map((x) => x.dayOfWeek))
+                      .size
+                  }{' '}
+                  {t('giorni organizzati')}
+                </p>
+                <div className="heading-actions">
+                  <Button variant="outlined" onClick={() => downloadDietJson(s, diet.id)}>
+                    {t('Esporta JSON')}
+                  </Button>
+                  <Button variant="outlined" onClick={() => setPdfDietId(diet.id)}>
+                    {t('Esporta PDF')}
+                  </Button>
+                </div>
+                <div className="diet-footer">
+                  <Button variant="text" onClick={() => navigate(`week?diet=${diet.id}`)}>
+                    {t('Vai alla settimana')}
+                    <ArrowUpRight size={16} />
+                  </Button>
+                  <Button
+                    disabled={diet.isActive || saving}
+                    variant="tonal"
+                    onClick={() => {
+                      void save({
+                        ...s,
+                        diets: s.diets.map((x) => ({ ...x, isActive: x.id === diet.id })),
+                      })
+                    }}
+                  >
+                    {diet.isActive ? (
+                      <>
+                        <Check size={15} />
+                        {t('In uso')}
+                      </>
+                    ) : (
+                      t('Usa questo piano')
+                    )}
+                  </Button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+      <Menu anchorEl={menu?.element} open={!!menu} onClose={() => setMenu(null)}>
+        <MenuItem
+          disabled={saving}
+          onClick={() => {
+            if (menu) startEdit(menu.diet)
+            setMenu(null)
+          }}
+        >
+          <Pencil size={18} />
+          &nbsp;{t('Modifica il piano')}
+        </MenuItem>
+        <MenuItem
+          disabled={saving}
+          onClick={() => {
+            if (menu) startDelete(menu.diet)
+            setMenu(null)
+          }}
+        >
+          <Trash2 size={18} />
+          &nbsp;{t('Rimuovi piano')}
+        </MenuItem>
+      </Menu>
       {pdfDietId !== null && (
         <DietPdfPreview snapshot={s} dietId={pdfDietId} onClose={() => setPdfDietId(null)} />
       )}
       {importing && <ImportDietDialog onClose={() => setImporting(false)} />}
       {editing && (
         <Modal
-          title={editing === 'new' ? t('Un nuovo inizio') : t('Modifica il piano')}
+          title={editing === 'new' ? t('Nuovo piano') : t('Modifica il piano')}
           onClose={() => setEditing(null)}
         >
           <form
@@ -183,28 +209,26 @@ export function DietsPage({ navigate }: { navigate: (route: string) => void }) {
             }}
           >
             {error && <ErrorNotice message={error} />}
-            <label>
-              {t('Nome del piano')}
-              <input
-                name="name"
-                autoFocus
-                defaultValue={editing === 'new' ? '' : editing.name}
-                placeholder={t('La mia settimana mediterranea')}
-                required
-                maxLength={500}
-              />
-            </label>
+            <TextField
+              label={t('Nome del piano')}
+              name="name"
+              autoFocus
+              defaultValue={editing === 'new' ? '' : editing.name}
+              placeholder={t('La mia settimana mediterranea')}
+              required
+              disabled={savingRemote}
+              slotProps={{ htmlInput: { maxLength: 500 } }}
+              fullWidth
+            />
             <p className="muted small">
               {t('Pasti e ingredienti saranno disponibili anche su Android.')}
             </p>
-            <div className="modal-actions">
-              <button className="button secondary" type="button" onClick={() => setEditing(null)}>
-                {t('Annulla')}
-              </button>
-              <button className="button primary" disabled={saving}>
-                {saving ? <Spinner /> : t('Salva piano')}
-              </button>
-            </div>
+            <FormActions
+              primaryLabel={t('Salva piano')}
+              onCancel={() => setEditing(null)}
+              busy={savingRemote}
+              disabled={saving}
+            />
           </form>
         </Modal>
       )}

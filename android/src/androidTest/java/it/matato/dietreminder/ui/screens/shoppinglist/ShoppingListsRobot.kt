@@ -2,6 +2,7 @@ package it.matato.dietreminder.ui.screens.shoppinglist
 
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -19,7 +20,7 @@ class ShoppingListsRobot(private val composeTestRule: SemanticsNodeInteractionsP
 	}
 
 	fun clickCreateNewList() {
-		composeTestRule.onNode(hasContentDescription("Nuova lista della spesa") or hasContentDescription("New shopping list"))
+		composeTestRule.onNode((hasText("Nuova lista della spesa") or hasText("New shopping list")) and hasClickAction())
 			.performClick()
 	}
 

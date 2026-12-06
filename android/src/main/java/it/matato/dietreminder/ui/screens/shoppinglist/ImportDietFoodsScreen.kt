@@ -26,7 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import it.matato.dietreminder.ui.icons.AppIcons as Icons
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Switch
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -228,7 +228,7 @@ fun ImportDietFoodsContent(
 					top = 12.dp,
 					bottom = 80.dp,
 				),
-				verticalArrangement = Arrangement.spacedBy(AppSpace.item),
+				verticalArrangement = Arrangement.spacedBy(24.dp),
 			) {
 				item {
 					ImportInfoCard()
@@ -369,7 +369,7 @@ private fun IngredientImportCard(
 					.clickable(onClick = onToggleSelected),
 				verticalAlignment = Alignment.CenterVertically,
 			) {
-				Checkbox(
+				Switch(
 					checked = isSelected,
 					onCheckedChange = { onToggleSelected() },
 				)
@@ -447,7 +447,7 @@ private fun IngredientImportCard(
 									.padding(vertical = 2.dp),
 								verticalAlignment = Alignment.CenterVertically,
 							) {
-								Checkbox(
+								Switch(
 									checked = isDayChecked,
 									onCheckedChange = { onToggleDay(day) },
 								)
@@ -469,26 +469,11 @@ private fun IngredientImportCard(
 
 @Composable
 private fun EmptyDietFoodsState() {
-	Column(
-		modifier = Modifier
-			.fillMaxWidth()
-			.padding(horizontal = 32.dp, vertical = 48.dp),
-		horizontalAlignment = Alignment.CenterHorizontally,
-		verticalArrangement = Arrangement.spacedBy(AppSpace.item),
-	) {
-		IconContainer(
-			icon = Icons.Rounded.Restaurant,
-			size = 64.dp,
-			iconSize = 32.dp,
-		)
-
-		Text(
-			text = stringResource(R.string.no_ingredients_in_diet),
-			style = MaterialTheme.typography.titleMedium,
-			fontWeight = FontWeight.SemiBold,
-			color = MaterialTheme.colorScheme.onSurface,
-		)
-	}
+    it.matato.dietreminder.ui.components.AppEmptyState(
+        title = stringResource(R.string.ingredients_title),
+        description = stringResource(R.string.no_ingredients_in_diet),
+        illustration = it.matato.dietreminder.ui.components.AppIllustration.EmptyIngredients,
+    )
 }
 
 @Preview(showBackground = true)

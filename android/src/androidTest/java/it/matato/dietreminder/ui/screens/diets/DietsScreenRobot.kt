@@ -16,7 +16,7 @@ fun dietsRobot(
 class DietsScreenRobot(private val composeTestRule: ComposeContentTestRule) {
 
 	fun clickAddDiet() {
-		composeTestRule.onNode(hasContentDescription("New diet") or hasContentDescription("Nuova dieta"))
+		composeTestRule.onNode((hasText("New diet") or hasText("Nuova dieta")) and hasClickAction())
 			.performClick()
 	}
 

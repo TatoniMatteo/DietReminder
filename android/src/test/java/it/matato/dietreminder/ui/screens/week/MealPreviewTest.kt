@@ -28,7 +28,7 @@ class MealPreviewTest {
         compose.onNodeWithText("Pasta al pesto, Insalata mista").assertIsDisplayed()
         compose.onNodeWithText("Basilico").assertDoesNotExist()
         compose.onNodeWithText("Note pranzo").assertDoesNotExist()
-        compose.onNodeWithTag("weekMeal_1").performClick()
+        compose.onNode(hasClickAction() and hasAnyAncestor(hasTestTag("weekMeal_1"))).performClick()
         compose.onNodeWithText("Note pranzo").assertIsDisplayed()
         compose.onNodeWithText("Basilico").assertIsDisplayed()
     }

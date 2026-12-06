@@ -1,7 +1,10 @@
 package it.matato.dietreminder.ui.dialog
 
-import it.matato.dietreminder.ui.theme.AppSpace
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import it.matato.dietreminder.ui.components.AppCard
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,11 +26,9 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -54,12 +55,12 @@ fun ImportDialog(
 			shape = MaterialTheme.shapes.extraLarge,
 		) {
 			Column(
-				modifier = Modifier.padding(24.dp),
-				verticalArrangement = Arrangement.spacedBy(AppSpace.card),
+				modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+				verticalArrangement = Arrangement.spacedBy(24.dp),
 			) {
 				Text(
 					text = stringResource(R.string.import_diet),
-					style = MaterialTheme.typography.headlineSmall,
+					style = MaterialTheme.typography.titleLarge,
 					fontWeight = FontWeight.Bold,
 				)
 
@@ -92,14 +93,14 @@ fun ImportDialog(
 						},
 						modifier = Modifier
 							.fillMaxWidth()
-							.height(200.dp),
-						shape = MaterialTheme.shapes.medium,
+							.height(160.dp),
+						shape = MaterialTheme.shapes.small,
 					)
 				} else {
 					Box(
 						modifier = Modifier
 							.fillMaxWidth()
-							.height(120.dp),
+							.height(64.dp),
 						contentAlignment = Alignment.Center,
 					) {
 						Button(onClick = onPickFile) {

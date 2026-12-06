@@ -28,6 +28,7 @@ fun ObsoleteScreen(
 	onUpdateClick: () -> Unit,
 ) {
     AppStatusPage(
+        illustration = it.matato.dietreminder.ui.components.AppIllustration.Update,
         icon = Icons.Rounded.WarningAmber, title = stringResource(R.string.update_obsolete_title), message = stringResource(R.string.update_obsolete_message),
         primaryLabel = stringResource(R.string.update_now), onPrimary = onUpdateClick,
     )

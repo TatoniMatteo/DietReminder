@@ -4,7 +4,7 @@ export async function selectOption(control: Locator, value: string | { label: st
   const label =
     typeof value === 'string'
       ? await control.evaluate((element, wanted) => {
-          const options = element.parentElement!.querySelector('select')!.options
+          const options = element.closest('.select')!.querySelector('select')!.options
           return Array.from(options).find((option) => option.value === wanted)?.textContent ?? null
         }, value)
       : value.label

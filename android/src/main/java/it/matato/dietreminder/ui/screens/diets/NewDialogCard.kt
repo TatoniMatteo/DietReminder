@@ -1,38 +1,30 @@
 package it.matato.dietreminder.ui.screens.diets
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import it.matato.dietreminder.ui.theme.AppSpace
 import it.matato.dietreminder.ui.components.AppCard
-import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import it.matato.dietreminder.ui.icons.AppIcons as Icons
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -81,35 +73,14 @@ fun NewDietDialogContent(
 		),
 	) {
 		Column(
-			modifier = Modifier.padding(AppSpace.card),
-			verticalArrangement = Arrangement.spacedBy(18.dp),
+			modifier = Modifier.verticalScroll(rememberScrollState()).padding(AppSpace.card),
+			verticalArrangement = Arrangement.spacedBy(24.dp),
 		) {
-			Row(
-				verticalAlignment = Alignment.CenterVertically,
-			) {
-				Box(
-					modifier = Modifier
-						.size(50.dp)
-						.clip(CircleShape)
-						.background(MaterialTheme.colorScheme.primaryContainer),
-					contentAlignment = Alignment.Center,
-				) {
-					Icon(
-						imageVector = Icons.Rounded.Restaurant,
-						contentDescription = null,
-						tint = MaterialTheme.colorScheme.onPrimaryContainer,
-						modifier = Modifier.size(26.dp),
-					)
-				}
-
-				Spacer(modifier = Modifier.width(14.dp))
-
-				Text(
-					text = stringResource(R.string.new_diet),
-					style = MaterialTheme.typography.headlineSmall,
-					fontWeight = FontWeight.Bold,
-				)
-			}
+            Text(
+                text = stringResource(R.string.new_diet),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
 
 			OutlinedTextField(
 				value = name,
@@ -120,7 +91,7 @@ fun NewDietDialogContent(
 				},
 				modifier = Modifier.fillMaxWidth(),
 				singleLine = true,
-				shape = MaterialTheme.shapes.medium,
+				shape = MaterialTheme.shapes.small,
 			)
 
 			Column(
@@ -152,23 +123,12 @@ fun NewDietDialogContent(
 				)
 			}
 
-			Row(
-				modifier = Modifier.fillMaxWidth(),
-				horizontalArrangement = Arrangement.End,
-			) {
-				TextButton(onClick = onDismiss) {
-					Text(stringResource(R.string.cancel))
-				}
-
-				Spacer(modifier = Modifier.width(4.dp))
-
-				Button(
-					onClick = onCreate,
-					enabled = name.isNotBlank() && !isOffline,
-				) {
-					Text(stringResource(R.string.create))
-				}
-			}
+            it.matato.dietreminder.ui.components.AppFormActions(
+                primaryLabel = stringResource(R.string.create),
+                cancelLabel = stringResource(R.string.cancel),
+                onSave = onCreate, onCancel = onDismiss,
+                enabled = name.isNotBlank() && !isOffline,
+            )
 		}
 	}
 }

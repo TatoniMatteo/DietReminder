@@ -1,10 +1,23 @@
+import { Menu, MenuItem } from '@mui/material'
 import { DietIngredientsDialog } from './DietIngredientsDialog'
 import { Select } from '../../components/Select'
 import { usePermission } from '../../lib/access'
 import { t } from '../../lib/i18n'
 import { useEffect, useState, useRef, type FormEvent } from 'react'
-import { ShoppingBasket, Plus, Trash2, Check, ListChecks, Bell, Pencil } from 'lucide-react'
-import { EmptyState, Modal, ConfirmDialog, Spinner, ErrorNotice } from '../../components/ui'
+import { Plus, Trash2, ListChecks, Bell, Pencil, MoreVertical } from 'lucide-react'
+import {
+  Button,
+  IconButton,
+  Checkbox,
+  Switch,
+  PageHeader,
+  FormActions,
+  TextField,
+  EmptyState,
+  Modal,
+  ConfirmDialog,
+  ErrorNotice,
+} from '../../components/ui'
 import { useWorkspace } from '../../app/WorkspaceContext'
 import {
   nextId,
@@ -24,6 +37,7 @@ export function ShoppingPage() {
   const saving = savingRemote || !canWrite
   const s = workspace!.snapshot
   const draftVersion = useRef(workspace!.version)
+  const [itemMenu, setItemMenu] = useState<{ element: HTMLElement; key: string } | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [selectedDay, setSelectedDay] = useState(-1)
   const activeDiet = s.diets.find((d) => d.isActive)
@@ -150,12 +164,12 @@ export function ShoppingPage() {
   }
   if (editing)
     return (
-      <section className="dedicated-editor" aria-label={t('Organizza alimento')}>
+      <section className="dedicated-editor shopping-editor-r8" aria-label={t('Organizza alimento')}>
         <div className="page-heading">
           <div>
-            <button className="text-button" disabled={saving} onClick={() => setEditing(null)}>
+            <Button variant="text" disabled={saving} onClick={() => setEditing(null)}>
               {t('Torna alla lista')}
-            </button>
+            </Button>
             <h1>{t('Organizza alimento')}</h1>
           </div>
         </div>
@@ -243,312 +257,330 @@ export function ShoppingPage() {
           {t('Questa sezione è disponibile in sola lettura con i tuoi permessi.')}
         </p>
       )}
-      <div className="page-heading">
-        <div>
-          <span className="eyebrow">{t('IL NECESSARIO, AL MOMENTO GIUSTO')}</span>
-          <h1>
-            {t('La tua spesa')}
-            <span className="heading-dot">.</span>
-          </h1>
-          <p className="muted">{t('Organizzata per giorno e per reparto.')}</p>
-        </div>
-        <button
-          className="button primary"
-          disabled={saving}
-          onClick={() => open(() => setCreating(true))}
-        >
-          <Plus size={19} />
-          {t('Nuova lista')}
-        </button>
-      </div>
-      {catalogError && <ErrorNotice message={catalogError} />}
-      {!list ? (
-        <EmptyState
-          icon={<ShoppingBasket size={32} />}
-          title={t('La prossima spesa comincia qui')}
-          description={t(
-            'Crea una lista: potrai scegliere quando acquistare gli alimenti e ritrovarli per categoria.',
-          )}
+      <div className="shopping-r8">
+        <PageHeader
+          title={t('La tua spesa')}
+          description={t('Organizzata per giorno e per reparto.')}
           action={
-            <button className="button secondary" onClick={() => open(() => setCreating(true))}>
-              {t('Crea la prima lista')}
-            </button>
+            <Button
+              startIcon={<Plus size={18} />}
+              disabled={saving}
+              onClick={() => open(() => setCreating(true))}
+            >
+              {t('Nuova lista')}
+            </Button>
           }
         />
-      ) : (
-        <div className="shopping-layout">
-          <aside className="list-sidebar">
-            <span className="eyebrow">{t('LE TUE LISTE')}</span>
-            {s.lists.map((x) => (
-              <button
-                key={x.id}
-                className={`list-choice ${list.id === x.id ? 'selected' : ''}`}
-                onClick={() => {
-                  setSelectedId(x.id)
-                  setSelectedDay(-1)
+        {error && !creating && !reminders && !deleting && !generation && (
+          <ErrorNotice message={error} />
+        )}
+        {catalogError && <ErrorNotice message={catalogError} />}
+        {!list ? (
+          <EmptyState
+            illustration="empty-shopping"
+            title={t('La prossima spesa comincia qui')}
+            description={t(
+              'Crea una lista: potrai scegliere quando acquistare gli alimenti e ritrovarli per categoria.',
+            )}
+            action={
+              <Button variant="outlined" onClick={() => open(() => setCreating(true))}>
+                {t('Crea la prima lista')}
+              </Button>
+            }
+          />
+        ) : (
+          <div className="shopping-layout">
+            <aside className="list-sidebar">
+              <span className="eyebrow">{t('LE TUE LISTE')}</span>
+              {s.lists.map((x) => (
+                <Button
+                  key={x.id}
+                  variant="text"
+                  aria-pressed={list.id === x.id}
+                  className={`list-choice ${list.id === x.id ? 'selected' : ''}`}
+                  onClick={() => {
+                    setSelectedId(x.id)
+                    setSelectedDay(-1)
+                  }}
+                >
+                  <ListChecks size={20} />
+                  <span>
+                    {x.name}
+                    <small>
+                      {shoppingEntries(s, x.id, catalog).filter((i) => !i.bought).length}{' '}
+                      {t('da acquistare')}
+                    </small>
+                  </span>
+                </Button>
+              ))}
+            </aside>
+            <section className="surface shopping-panel">
+              <div className="section-heading">
+                <div>
+                  <h2>{list.name}</h2>
+                  {list.dietId && (
+                    <p className="muted small">{s.diets.find((d) => d.id === list.dietId)?.name}</p>
+                  )}
+                  <span className="muted small">
+                    {bought} {t('di')} {entries.length} {t('acquisti completati')}
+                  </span>
+                </div>
+                <div className="shopping-tools">
+                  {activeDiet && (
+                    <Button
+                      variant="outlined"
+                      disabled={saving}
+                      onClick={() =>
+                        open(() =>
+                          setGeneration({
+                            snapshot: s,
+                            dietId: activeDiet.id,
+                            listId: list.id,
+                            version: workspace!.version,
+                          }),
+                        )
+                      }
+                    >
+                      {t('Ingredienti dalla dieta')}
+                    </Button>
+                  )}
+                  <IconButton
+                    label={t('Promemoria spesa')}
+                    onClick={() => open(() => setReminders(true))}
+                  >
+                    <Bell size={18} />
+                  </IconButton>
+                  <IconButton
+                    label={t('Rimuovi lista')}
+                    onClick={() => open(() => setDeleting(true))}
+                  >
+                    <Trash2 size={18} />
+                  </IconButton>
+                </div>
+              </div>
+              <div className="progress-track">
+                <div
+                  style={{ width: `${entries.length ? (bought / entries.length) * 100 : 0}%` }}
+                />
+              </div>
+              <p className="muted small shopping-explainer">
+                {t(
+                  'I giorni indicano quando fai la spesa. Il giorno di utilizzo resta legato al pasto.',
+                )}
+              </p>
+              <div className="shopping-day-tabs" role="group" aria-label={t('Giorni di acquisto')}>
+                {[
+                  [-1, t('Tutti')],
+                  [0, t('Senza giorno')],
+                  ...dayNames.map((name, i) => [i + 1, name]),
+                ].map(([value, title]) => (
+                  <Button
+                    key={value}
+                    variant={selectedDay === value ? 'tonal' : 'outlined'}
+                    aria-pressed={selectedDay === value}
+                    onClick={() => setSelectedDay(Number(value))}
+                  >
+                    {title}
+                  </Button>
+                ))}
+              </div>
+              {shown.length === 0 && (
+                <EmptyState
+                  illustration="empty-shopping"
+                  title={
+                    entries.length
+                      ? t('Nessun acquisto per questo giorno.')
+                      : t('Aggiungi il primo alimento qui sotto.')
+                  }
+                  description={t('Organizzata per giorno e per reparto.')}
+                />
+              )}
+              {days.map((day) => (
+                <section
+                  key={day}
+                  className="shopping-day-section"
+                  aria-label={
+                    day ? t('Acquisti di {0}', { '0': dayNames[day - 1] }) : t('Senza giorno')
+                  }
+                >
+                  <h3>
+                    {day
+                      ? t('Acquisti di {0}', { '0': dayNames[day - 1] })
+                      : t('Senza giorno · dispensa')}
+                  </h3>
+                  {[
+                    ...new Set(
+                      shown
+                        .filter((row) => (row.purchaseDay ?? 0) === day)
+                        .map((row) => row.category),
+                    ),
+                  ]
+                    .sort()
+                    .map((category) => (
+                      <div key={category} className="shopping-category">
+                        <h4>{t(category)}</h4>
+                        {shown
+                          .filter(
+                            (row) => (row.purchaseDay ?? 0) === day && row.category === category,
+                          )
+                          .sort(
+                            (a, b) =>
+                              Number(a.bought) - Number(b.bought) ||
+                              a.item.name.localeCompare(b.item.name, 'it'),
+                          )
+                          .map((row) => (
+                            <div
+                              className={`shopping-row ${row.bought ? 'bought' : ''}`}
+                              key={row.key}
+                            >
+                              <div className="shopping-check-r8">
+                                <Checkbox
+                                  label={`${row.bought ? t('Acquistato') : t('Da acquistare')}: ${row.item.name}${row.day ? `, ${dayNames[row.day.dayOfWeek - 1]}` : ''}`}
+                                  checked={row.bought}
+                                  disabled={saving}
+                                  onChange={() => {
+                                    void save(
+                                      setShoppingBought(s, row.item.id, !row.bought, row.day?.id),
+                                    )
+                                  }}
+                                />
+                              </div>
+                              <span>
+                                {row.item.name}
+                                <small>
+                                  {formatQuantity(
+                                    row.day?.amount ?? row.item.amount,
+                                    row.day?.unit ?? row.item.unit,
+                                  )}
+                                  {row.neededDay
+                                    ? t(' · Serve {0}', {
+                                        '0': dayNames[row.neededDay - 1].toLowerCase(),
+                                      })
+                                    : ''}
+                                </small>
+                              </span>
+                              <IconButton
+                                label={t('Azioni per {0}', { '0': row.item.name })}
+                                disabled={saving}
+                                aria-haspopup="menu"
+                                aria-expanded={itemMenu?.key === row.key}
+                                onClick={(event) =>
+                                  setItemMenu({ element: event.currentTarget, key: row.key })
+                                }
+                              >
+                                <MoreVertical size={20} />
+                              </IconButton>
+                              <Menu
+                                anchorEl={itemMenu?.key === row.key ? itemMenu.element : null}
+                                open={itemMenu?.key === row.key}
+                                onClose={() => setItemMenu(null)}
+                              >
+                                <MenuItem
+                                  disabled={saving}
+                                  onClick={() => {
+                                    setItemMenu(null)
+                                    open(() => setEditing(row))
+                                  }}
+                                >
+                                  <Pencil size={18} />
+                                  &nbsp;{t('Organizza alimento')}
+                                </MenuItem>
+                                <MenuItem
+                                  disabled={saving}
+                                  onClick={() => {
+                                    setItemMenu(null)
+                                    void save({
+                                      ...s,
+                                      items: s.items.filter((x) => x.id !== row.item.id),
+                                      days: s.days.filter(
+                                        (x) => x.shoppingListItemId !== row.item.id,
+                                      ),
+                                    })
+                                  }}
+                                >
+                                  <Trash2 size={18} />
+                                  &nbsp;{t('Rimuovi {0}', { '0': row.item.name })}
+                                </MenuItem>
+                              </Menu>
+                            </div>
+                          ))}
+                      </div>
+                    ))}
+                </section>
+              ))}
+              <form
+                className="shopping-add-planned"
+                onSubmit={(e) => {
+                  void addItem(e)
                 }}
               >
-                <ListChecks size={20} />
-                <span>
-                  {x.name}
-                  <small>
-                    {shoppingEntries(s, x.id, catalog).filter((i) => !i.bought).length}{' '}
-                    {t('da acquistare')}
-                  </small>
-                </span>
-              </button>
-            ))}
-          </aside>
-          <section className="surface shopping-panel">
-            <div className="section-heading">
-              <div>
-                <h2>{list.name}</h2>
-                {list.dietId && (
-                  <p className="muted small">{s.diets.find((d) => d.id === list.dietId)?.name}</p>
-                )}
-                <span className="muted small">
-                  {bought} {t('di')} {entries.length} {t('acquisti completati')}
-                </span>
-              </div>
-              <div className="shopping-tools">
-                {activeDiet && (
-                  <button
-                    className="button secondary small"
-                    disabled={saving}
-                    onClick={() =>
-                      open(() =>
-                        setGeneration({
-                          snapshot: s,
-                          dietId: activeDiet.id,
-                          listId: list.id,
-                          version: workspace!.version,
-                        }),
-                      )
-                    }
-                  >
-                    {t('Ingredienti dalla dieta')}
-                  </button>
-                )}
-                <button
-                  className="icon-button"
-                  aria-label={t('Promemoria spesa')}
-                  onClick={() => open(() => setReminders(true))}
-                >
-                  <Bell size={18} />
-                </button>
-                <button
-                  className="icon-button"
-                  aria-label={t('Rimuovi lista')}
-                  onClick={() => open(() => setDeleting(true))}
-                >
-                  <Trash2 size={18} />
-                </button>
-              </div>
-            </div>
-            <div className="progress-track">
-              <div style={{ width: `${entries.length ? (bought / entries.length) * 100 : 0}%` }} />
-            </div>
-            <p className="muted small shopping-explainer">
-              {t(
-                'I giorni indicano quando fai la spesa. Il giorno di utilizzo resta legato al pasto.',
-              )}
-            </p>
-            <div className="shopping-day-tabs" role="group" aria-label={t('Giorni di acquisto')}>
-              {[
-                [-1, t('Tutti')],
-                [0, t('Senza giorno')],
-                ...dayNames.map((name, i) => [i + 1, name]),
-              ].map(([value, title]) => (
-                <button
-                  key={value}
-                  className={`button small ${selectedDay === value ? 'primary' : 'secondary'}`}
-                  aria-pressed={selectedDay === value}
-                  onClick={() => setSelectedDay(Number(value))}
-                >
-                  {title}
-                </button>
-              ))}
-            </div>
-            {shown.length === 0 && (
-              <p className="muted shopping-empty">
-                {entries.length
-                  ? t('Nessun acquisto per questo giorno.')
-                  : t('Aggiungi il primo alimento qui sotto.')}
-              </p>
-            )}
-            {days.map((day) => (
-              <section
-                key={day}
-                className="shopping-day-section"
-                aria-label={
-                  day ? t('Acquisti di {0}', { '0': dayNames[day - 1] }) : t('Senza giorno')
-                }
-              >
-                <h3>
-                  {day
-                    ? t('Acquisti di {0}', { '0': dayNames[day - 1] })
-                    : t('Senza giorno · dispensa')}
-                </h3>
-                {[
-                  ...new Set(
-                    shown
-                      .filter((row) => (row.purchaseDay ?? 0) === day)
-                      .map((row) => row.category),
-                  ),
-                ]
-                  .sort()
-                  .map((category) => (
-                    <div key={category} className="shopping-category">
-                      <h4>{t(category)}</h4>
-                      {shown
-                        .filter(
-                          (row) => (row.purchaseDay ?? 0) === day && row.category === category,
-                        )
-                        .sort(
-                          (a, b) =>
-                            Number(a.bought) - Number(b.bought) ||
-                            a.item.name.localeCompare(b.item.name, 'it'),
-                        )
-                        .map((row) => (
-                          <div
-                            className={`shopping-row ${row.bought ? 'bought' : ''}`}
-                            key={row.key}
-                          >
-                            <button
-                              aria-label={`${row.bought ? t('Da acquistare') : t('Acquistato')}: ${row.item.name}${row.day ? `, ${dayNames[row.day.dayOfWeek - 1]}` : ''}`}
-                              aria-pressed={row.bought}
-                              className="check-button"
-                              disabled={saving}
-                              onClick={() => {
-                                void save(
-                                  setShoppingBought(s, row.item.id, !row.bought, row.day?.id),
-                                )
-                              }}
-                            >
-                              {row.bought && <Check size={16} />}
-                            </button>
-                            <span>
-                              {row.item.name}
-                              <small>
-                                {formatQuantity(
-                                  row.day?.amount ?? row.item.amount,
-                                  row.day?.unit ?? row.item.unit,
-                                )}
-                                {row.neededDay
-                                  ? t(' · Serve {0}', {
-                                      '0': dayNames[row.neededDay - 1].toLowerCase(),
-                                    })
-                                  : ''}
-                              </small>
-                            </span>
-                            <button
-                              className="icon-button"
-                              aria-label={t('Organizza {0}{1}', {
-                                '0': row.item.name,
-                                '1': row.day ? `, ${dayNames[row.day.dayOfWeek - 1]}` : '',
-                              })}
-                              disabled={saving}
-                              onClick={() => open(() => setEditing(row))}
-                            >
-                              <Pencil size={16} />
-                            </button>
-                            <button
-                              className="icon-button"
-                              aria-label={t('Rimuovi {0}', { '0': row.item.name })}
-                              disabled={saving}
-                              onClick={() => {
-                                void save({
-                                  ...s,
-                                  items: s.items.filter((x) => x.id !== row.item.id),
-                                  days: s.days.filter((x) => x.shoppingListItemId !== row.item.id),
-                                })
-                              }}
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                          </div>
-                        ))}
-                    </div>
-                  ))}
-              </section>
-            ))}
-            <form
-              className="shopping-add-planned"
-              onSubmit={(e) => {
-                void addItem(e)
-              }}
-            >
-              <label>
-                {t('Alimento')}
-                <input
-                  name="name"
-                  aria-label={t('Nuovo ingrediente')}
-                  placeholder={t('Es. Pomodori')}
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  required
-                  maxLength={500}
-                />
-              </label>
-              <div className="form-row">
-                <label>
-                  {t('Quantità')}
+                <label className="shopping-add-name">
+                  {t('Alimento')}
                   <input
-                    name="amount"
-                    aria-label={t('Quantità')}
-                    placeholder={t('Qtà')}
-                    maxLength={200}
+                    name="name"
+                    aria-label={t('Nuovo ingrediente')}
+                    placeholder={t('Es. Pomodori')}
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    required
+                    maxLength={500}
                   />
                 </label>
-                <label>
-                  {t('Unità')}
-                  <Select name="unit" aria-label={t('Unità')}>
-                    {Object.entries(unitNames).map(([key, value]) => (
-                      <option key={key} value={key}>
-                        {value || t('Altro')}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-              </div>
-              <div className="form-row">
-                <DaySelect label={t('Giorno di utilizzo')} name="needed" />
-                <DaySelect
-                  label={t('Giorno d’acquisto')}
-                  name="purchase"
-                  fallback={t('Come il giorno di utilizzo')}
-                />
-              </div>
-              <div className="section-heading">
-                <span className="muted small">
-                  {t('Categoria automatica:')} {foodCategory(newName, null, catalog)}
-                </span>
-                <button
-                  className="button primary"
-                  disabled={saving || !newName.trim()}
-                  aria-label={t('Aggiungi ingrediente')}
-                >
-                  {saving ? (
-                    <Spinner />
-                  ) : (
-                    <>
-                      <Plus size={18} />
-                      {t('Aggiungi')}
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-            <p className="muted small">
-              {list.remindersEnabled
-                ? t('Promemoria Android attivi · verso le {0}', {
-                    '0': timeLabel(list.reminderTimeMinutes ?? 1080),
-                  })
-                : t('Promemoria disattivati')}
-            </p>
-          </section>
-        </div>
-      )}
+                <div className="form-row shopping-add-quantity">
+                  <label>
+                    {t('Quantità')}
+                    <input
+                      name="amount"
+                      aria-label={t('Quantità')}
+                      placeholder={t('Qtà')}
+                      maxLength={200}
+                    />
+                  </label>
+                  <label>
+                    {t('Unità')}
+                    <Select name="unit" aria-label={t('Unità')}>
+                      {Object.entries(unitNames).map(([key, value]) => (
+                        <option key={key} value={key}>
+                          {value || t('Altro')}
+                        </option>
+                      ))}
+                    </Select>
+                  </label>
+                </div>
+                <div className="form-row shopping-add-days">
+                  <DaySelect label={t('Giorno di utilizzo')} name="needed" />
+                  <DaySelect
+                    label={t('Giorno d’acquisto')}
+                    name="purchase"
+                    fallback={t('Come il giorno di utilizzo')}
+                  />
+                </div>
+                <div className="section-heading shopping-add-actions">
+                  <span className="muted small">
+                    {t('Categoria automatica:')} {foodCategory(newName, null, catalog)}
+                  </span>
+                  <Button
+                    type="submit"
+                    busy={savingRemote}
+                    disabled={saving || !newName.trim()}
+                    aria-label={t('Aggiungi ingrediente')}
+                  >
+                    <Plus size={18} />
+                    {t('Aggiungi')}
+                  </Button>
+                </div>
+              </form>
+              <p className="muted small">
+                {list.remindersEnabled
+                  ? t('Promemoria Android attivi · verso le {0}', {
+                      '0': timeLabel(list.reminderTimeMinutes ?? 1080),
+                    })
+                  : t('Promemoria disattivati')}
+              </p>
+            </section>
+          </div>
+        )}
+      </div>
       {generation && (
         <DietIngredientsDialog
           {...generation}
@@ -563,40 +595,34 @@ export function ShoppingPage() {
       {creating && !generation && (
         <Modal title={t('Una nuova lista')} onClose={() => setCreating(false)}>
           <form
+            className="shopping-create-form"
             onSubmit={(e) => {
               void createList(e)
             }}
           >
             {error && <ErrorNotice message={error} />}
-            <label>
-              {t('Nome della lista')}
-              <input
-                name="name"
-                placeholder={t('La spesa della settimana')}
-                required
-                maxLength={500}
-                autoFocus
-              />
-            </label>
-            <label>
-              {t('Piano associato')}
-              <Select
-                name="dietId"
-                aria-label={t('Piano associato')}
-                defaultValue={activeDiet?.id ?? ''}
-              >
-                <option value="">{t('Nessun piano')}</option>
-                {s.diets.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            <label className="import-choice">
-              <input type="checkbox" name="importIngredients" defaultChecked={!!activeDiet} />
-              {t('Importa gli ingredienti del piano associato')}
-            </label>
+            <TextField
+              name="name"
+              label={t('Nome della lista')}
+              placeholder={t('La spesa della settimana')}
+              required
+              slotProps={{ htmlInput: { maxLength: 500 } }}
+              autoFocus
+              fullWidth
+            />
+            <Select name="dietId" label={t('Piano associato')} defaultValue={activeDiet?.id ?? ''}>
+              <option value="">{t('Nessun piano')}</option>
+              {s.diets.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </Select>
+            <Switch
+              name="importIngredients"
+              defaultChecked={!!activeDiet}
+              label={t('Importa gli ingredienti del piano associato')}
+            />
             <Actions saving={saving} close={() => setCreating(false)} label={t('Crea lista')} />
           </form>
         </Modal>
@@ -628,14 +654,11 @@ export function ShoppingPage() {
             }}
           >
             {error && <ErrorNotice message={error} />}
-            <label className="checkbox-label">
-              <input
-                type="checkbox"
-                name="enabled"
-                defaultChecked={list.remindersEnabled ?? false}
-              />{' '}
-              {t('Ricordami gli alimenti per domani')}
-            </label>
+            <Switch
+              name="enabled"
+              defaultChecked={list.remindersEnabled ?? false}
+              label={t('Ricordami gli alimenti per domani')}
+            />
             <label>
               {t('Orario indicativo')}
               <input
@@ -715,14 +738,5 @@ function DaySelect({
   )
 }
 function Actions({ saving, close, label }: { saving: boolean; close: () => void; label: string }) {
-  return (
-    <div className="modal-actions">
-      <button className="button secondary" type="button" disabled={saving} onClick={close}>
-        {t('Annulla')}
-      </button>
-      <button className="button primary" disabled={saving}>
-        {saving ? <Spinner /> : label}
-      </button>
-    </div>
-  )
+  return <FormActions primaryLabel={label} onCancel={close} busy={saving} />
 }
