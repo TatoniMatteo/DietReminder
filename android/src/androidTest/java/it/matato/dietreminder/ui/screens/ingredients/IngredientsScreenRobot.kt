@@ -13,7 +13,7 @@ fun ingredientsRobot(
 class IngredientsScreenRobot(private val composeTestRule: SemanticsNodeInteractionsProvider) {
 
 	fun verifyTitle() {
-		composeTestRule.onNode(hasText("Lista ingredienti") or hasText("Ingredients list"), useUnmergedTree = true)
+		composeTestRule.onAllNodes(hasText("Lista ingredienti") or hasText("Ingredients list"), useUnmergedTree = true)[0]
 			.assertIsDisplayed()
 	}
 

@@ -54,12 +54,12 @@ class WeekRestylingFunctionalTest {
         }
         compose.onNodeWithText("Piatto unico").assertIsDisplayed()
         compose.onNodeWithText("Riso").assertDoesNotExist()
-        compose.onNodeWithTag("weekMeal_21").performClick()
+        compose.onNode(hasClickAction() and hasAnyAncestor(hasTestTag("weekMeal_21")) and hasContentDescription(text(R.string.expand))).performClick()
         compose.onNodeWithText("Piatto unico").assertIsDisplayed()
         compose.onNodeWithText("Riso").assertIsDisplayed()
         compose.onNodeWithText(text(R.string.edit_meal)).performClick()
         compose.runOnIdle { assertTrue(edited) }
-        compose.onNodeWithTag("weekMeal_21").performClick()
+        compose.onNode(hasClickAction() and hasAnyAncestor(hasTestTag("weekMeal_21")) and hasContentDescription(text(R.string.collapse))).performClick()
         compose.onNodeWithText("Piatto unico").assertIsDisplayed()
         compose.onNodeWithText("Riso").assertDoesNotExist()
     }
