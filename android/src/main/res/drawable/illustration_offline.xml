@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Source: web/public/illustrations/offline.svg; vector paths only. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="160dp" android:height="120dp" android:viewportWidth="320" android:viewportHeight="240">
+    <path android:fillColor="#DCEEDB" android:pathData="M45,204 A115,13 0 1,0 275,204 A115,13 0 1,0 45,204 Z" />
+    <path android:fillColor="#E5F1E1" android:pathData="M38 152C9 100 59 56 105 63C138 13 220 29 245 75C299 85 310 150 264 180C219 218 79 207 38 152Z" />
+    <path android:fillColor="#82AD78" android:pathData="M48 174Q19 131 31 109Q76 119 74 164M253 171Q259 124 290 113Q303 156 253 171" />
+    <path android:fillColor="#FFFFFF" android:pathData="M107,45 H213 A20,20 0 0,1 233,65 V179 A20,20 0 0,1 213,199 H107 A20,20 0 0,1 87,179 V65 A20,20 0 0,1 107,45 Z" android:strokeColor="#2E7D32" android:strokeWidth="3" />
+    <path android:fillColor="#00000000" android:pathData="M112 112q48-48 96 0m-78 20q30-30 60 0m-42 20q12-12 24 0" android:strokeColor="#82AD78" android:strokeWidth="7" android:strokeLineCap="round" />
+    <path android:fillColor="#00000000" android:pathData="m111 83 98 98" android:strokeColor="#00695C" android:strokeWidth="8" android:strokeLineCap="round" />
+</vector>

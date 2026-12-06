@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
@@ -31,7 +32,7 @@ fun ShoppingReminderControls(list: ShoppingList, onChange: (Boolean) -> Unit) {
         denied = !granted
         if (granted) onChange(true)
     }
-    Column(Modifier.fillMaxWidth().padding(horizontal = AppSpace.screen, vertical = AppSpace.item)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = AppSpace.screen, vertical = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Ricordami la spesa", style = MaterialTheme.typography.titleSmall)

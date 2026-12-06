@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import it.matato.dietreminder.R
@@ -32,11 +33,11 @@ fun AccountSecuritySection() {
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     AppCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(AppSpace.card), verticalArrangement = Arrangement.spacedBy(AppSpace.item)) {
+        Column(Modifier.padding(AppSpace.card), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.settings_security_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.settings_password_description),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton({ vm.clearMessage(); open = !open }, enabled = !busy) { Text(stringResource(R.string.settings_change_password)) }
-            if (open) Column(verticalArrangement = Arrangement.spacedBy(AppSpace.item)) {
+            if (open) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(email)
                 OutlinedTextField(current, { current = it.take(128) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.password_current)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, enabled = !busy)
                 OutlinedTextField(password, { password = it.take(128) }, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.password_new)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, enabled = !busy)

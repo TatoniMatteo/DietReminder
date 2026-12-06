@@ -35,6 +35,16 @@ enum class RootDestination(
 		}
 	}
 
+    fun isRoot(route: String?): Boolean {
+        val name = route?.substringBefore('/')?.substringBefore('?')?.substringAfterLast('.')
+        return name == when (this) {
+            WEEK -> "WeekRoute"
+            DIETS -> "DietsRoute"
+            SHOPPING_LISTS -> "ShoppingListsRoute"
+            SETTINGS -> "SettingsRoute"
+        }
+    }
+
 	fun matches(route: String?): Boolean {
 		return when (this) {
 			WEEK -> route?.contains("WeekRoute") == true

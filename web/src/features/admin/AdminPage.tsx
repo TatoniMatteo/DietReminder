@@ -1,3 +1,4 @@
+import { Switch } from '../../components/ui'
 import { Select } from '../../components/Select'
 import { t, locale } from '../../lib/i18n'
 import { useEffect, useState } from 'react'
@@ -296,21 +297,19 @@ export function AdminPage() {
               <p>{reviewing.email}</p>
               <p>{t('L’email è verificata. Seleziona i permessi da assegnare.')}</p>
               {permissions.map((permission) => (
-                <label className="checkbox-label" key={permission}>
-                  <input
-                    type="checkbox"
-                    checked={grants.includes(permission)}
-                    disabled={busy || permission === 'WORKSPACE_READ'}
-                    onChange={(e) =>
-                      setGrants(
-                        e.target.checked
-                          ? [...grants, permission]
-                          : grants.filter((x) => x !== permission),
-                      )
-                    }
-                  />
-                  {t(permissionLabels[permission])}
-                </label>
+                <Switch
+                  key={permission}
+                  label={t(permissionLabels[permission])}
+                  checked={grants.includes(permission)}
+                  disabled={busy || permission === 'WORKSPACE_READ'}
+                  onChange={(e) =>
+                    setGrants(
+                      e.target.checked
+                        ? [...grants, permission]
+                        : grants.filter((x) => x !== permission),
+                    )
+                  }
+                />
               ))}
               <label>
                 {t('Motivazione per l’utente')}

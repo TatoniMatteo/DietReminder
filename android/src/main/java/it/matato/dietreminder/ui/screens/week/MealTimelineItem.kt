@@ -8,6 +8,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import it.matato.dietreminder.ui.icons.AppIcons as Icons
@@ -62,20 +63,19 @@ fun MealTimelineItem(
         MealType.OTHER -> R.drawable.ic_other_meal
     }
     Card(
-        onClick = { expanded = !expanded },
         modifier = modifier.fillMaxWidth().testTag("weekMeal_${mealDetails.meal.id}").semantics { stateDescription = stateLabel },
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = background),
-        border = if (isHighlighted) BorderStroke(1.dp, colors.primary.copy(alpha = 0.3f)) else null,
+        border = if (isHighlighted) BorderStroke(1.dp, colors.primary.copy(alpha = 0.3f)) else BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Column(Modifier.padding(AppSpace.card), verticalArrangement = Arrangement.spacedBy(AppSpace.item)) {
             if (isHighlighted && !compact) {
                 Text(stringResource(if (isCurrent) R.string.week_current_meal else R.string.week_next_meal),
                     style = MaterialTheme.typography.labelMedium, color = foreground, fontWeight = FontWeight.Bold)
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpace.item)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = stateLabel) { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Surface(shape = MaterialTheme.shapes.medium, color = if (isHighlighted) colors.surface.copy(alpha = 0.6f) else colors.secondaryContainer) {
-                    Icon(painterResource(icon), null, Modifier.padding(AppSpace.iconPadding).size(24.dp), tint = if (isHighlighted) foreground else colors.onSecondaryContainer)
+                    Icon(painterResource(icon), null, Modifier.padding(8.dp).size(24.dp), tint = if (isHighlighted) foreground else colors.onSecondaryContainer)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpace.small)) {
                     Text(mealDetails.meal.customTypeLabel ?: stringResource(mealDetails.meal.type.resId),
@@ -94,6 +94,8 @@ fun MealTimelineItem(
                 }
                 Icon(Icons.Rounded.KeyboardArrowDown, stateLabel, Modifier.rotate(rotation).size(24.dp), tint = secondary)
             }
+            Text(stringResource(if (mealDetails.meal.isNotificationEnabled) R.string.notification_enabled else R.string.notification_disabled),
+                style = MaterialTheme.typography.bodySmall, color = secondary)
             val preview = if (expanded && mealDetails.courses.none { it.course.alternativeGroup != null }) mealDetails.meal.description else mealDetails.courses.map { it.course.name.trim() }
                 .filter { it.isNotBlank() }.joinToString(if (mealDetails.courses.any { it.course.alternativeGroup != null }) " / " else ", ")
             if (preview.isNotBlank()) {
@@ -109,7 +111,11 @@ fun MealTimelineItem(
                     if (mealDetails.courses.isEmpty()) {
                         Text(stringResource(R.string.week_no_courses), style = MaterialTheme.typography.bodyMedium, color = secondary)
                     }
-                    mealDetails.courses.forEach { course ->
+                    mealDetails.courses.forEachIndexed { index, course ->
+                        if (course.course.alternativeGroup != null && mealDetails.courses.take(index).any { it.course.alternativeGroup == course.course.alternativeGroup }) {
+                            HorizontalDivider()
+                            Text(stringResource(R.string.week_or), style = MaterialTheme.typography.labelLarge)
+                        }
                         if (course.course.alternativeGroup != null) Text(stringResource(R.string.meal_alternative), style = MaterialTheme.typography.labelMedium)
                         CourseSection(course)
                     }

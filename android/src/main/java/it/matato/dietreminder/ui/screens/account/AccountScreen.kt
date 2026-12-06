@@ -136,7 +136,7 @@ internal fun AccountAccessContent(
                         "reset" -> R.string.account_reset
                         else -> R.string.account_welcome
                     }),
-                    style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
@@ -149,7 +149,7 @@ internal fun AccountAccessContent(
                     style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(AppSpace.section))
-                Surface(shape = RoundedCornerShape(28.dp), color = colors.surfaceContainerLow) {
+                Surface(shape = MaterialTheme.shapes.medium, color = colors.surfaceContainerLow) {
                     Column(Modifier.padding(AppSpace.card), verticalArrangement = Arrangement.spacedBy(AppSpace.group)) {
                         if (!firstRegistrationRequired && (mode == "login" || mode == "register")) {
                             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -182,7 +182,7 @@ internal fun AccountAccessContent(
                                 leadingIcon = { Icon(Icons.Rounded.MailOutline, null) }, enabled = !busy, singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = if (mode == "forgot") ImeAction.Done else ImeAction.Next),
                                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }, onDone = { submit() }),
-                                shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth(),
                             )
                         }
                         if (mode == "register") {
@@ -191,13 +191,13 @@ internal fun AccountAccessContent(
                                 leadingIcon = { Icon(Icons.Rounded.PersonOutline, null) }, enabled = !busy, singleLine = true,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                                shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth(),
                             )
                         }
                         if (mode == "reset") {
                             OutlinedTextField(
                                 token, { token = it }, label = { Text(stringResource(R.string.account_reset_code)) },
-                                enabled = !busy, singleLine = true, shape = RoundedCornerShape(16.dp),
+                                enabled = !busy, singleLine = true, shape = MaterialTheme.shapes.small,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
                                 modifier = Modifier.fillMaxWidth(),
@@ -225,7 +225,7 @@ internal fun AccountAccessContent(
                         }
                         Button(
                             onClick = ::submit, enabled = !busy && valid,
-                            shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag("accountSubmit"),
+                            shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag("accountSubmit"),
                         ) {
                             if (busy) {
                                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -279,7 +279,7 @@ private fun AccountPasswordField(
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = if (last) ImeAction.Done else ImeAction.Next),
         keyboardActions = KeyboardActions(onDone = { onSubmit() }, onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-        shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth(),
     )
 }
 

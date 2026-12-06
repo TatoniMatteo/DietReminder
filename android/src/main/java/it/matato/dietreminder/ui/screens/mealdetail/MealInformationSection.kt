@@ -55,7 +55,7 @@ fun MealInformationSection(
 
 	AppCard(
 		modifier = Modifier.fillMaxWidth(),
-		shape = MaterialTheme.shapes.large,
+		shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
 	) {
 		Column {

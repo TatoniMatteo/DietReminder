@@ -1,17 +1,8 @@
-import { t, localizedArray } from '../lib/i18n'
+import { t } from '../lib/i18n'
 import { useEffect, useState } from 'react'
 import { useLanguage } from '../lib/i18n'
-import {
-  CalendarDays,
-  Leaf,
-  LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
-  RefreshCw,
-  Settings2,
-  ShieldCheck,
-  ShoppingBasket,
-} from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
+import { AppShell, shellRoutes as routes } from './AppShell'
 import { api, setCsrf } from '../lib/api'
 import type { Providers, WebSession } from '../lib/types'
 import { AccountContext, ready as accountReady } from '../lib/access'
@@ -26,36 +17,6 @@ import { AdminPage } from '../features/admin/AdminPage'
 import { useWorkspace, WorkspaceProvider } from './WorkspaceContext'
 import { EmptyState, ErrorNotice, Spinner } from '../components/ui'
 
-const routes = localizedArray([
-  {
-    id: 'week',
-    get label() {
-      return t('La settimana')
-    },
-    icon: CalendarDays,
-  },
-  {
-    id: 'diets',
-    get label() {
-      return t('I miei piani')
-    },
-    icon: Leaf,
-  },
-  {
-    id: 'shopping',
-    get label() {
-      return t('La spesa')
-    },
-    icon: ShoppingBasket,
-  },
-  {
-    id: 'settings',
-    get label() {
-      return t('Impostazioni')
-    },
-    icon: Settings2,
-  },
-])
 export default function App() {
   useLanguage()
   const [session, setSession] = useState<WebSession | null>(null)
@@ -172,7 +133,6 @@ function Shell({
   refreshAccount: () => Promise<void>
 }) {
   const [route, setRoute] = useState(location.hash.slice(1).split('?')[0] || 'week')
-  const [collapsed, setCollapsed] = useState(false)
   const [error, setError] = useState('')
   const { workspace, loading, saving, error: workspaceError, conflict, refresh } = useWorkspace()
   useEffect(() => {
@@ -182,7 +142,7 @@ function Shell({
   }, [])
   const navigate = (id: string) => {
     location.hash = id
-    window.scrollTo({ top: 0, behavior: 'instant' })
+    document.getElementById('main')?.scrollTo({ top: 0, behavior: 'instant' })
   }
   const account = session.account
 
@@ -200,160 +160,55 @@ function Shell({
       ? t('Amministrazione')
       : (routes.find((x) => x.id === route)?.label ?? t('La settimana'))
   return (
-    <div className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
-      <aside className="sidebar">
-        <a className="brand" href="#week">
-          <span className="brand-icon">
-            <span className="brand-logo" aria-hidden="true" />
-          </span>
-          <span className="brand-name">
-            Diet Reminder<small>{t('IL TUO EQUILIBRIO QUOTIDIANO')}</small>
-          </span>
-        </a>
-        <span className="nav-heading">{t('IL TUO QUOTIDIANO')}</span>
-        <nav aria-label={t('Navigazione principale')}>
-          {routes.map(({ id, label, icon: Icon }) => (
-            <a
-              href={`#${id}`}
-              key={id}
-              className={route === id ? 'active' : ''}
-              aria-current={route === id ? 'page' : undefined}
-            >
-              <Icon size={21} />
-              <span>{label}</span>
-              {route === id && <i />}
-            </a>
-          ))}
-        </nav>
-        {account.role === 'ADMIN' && (
-          <>
-            <span className="nav-heading admin-nav-heading">{t('GESTISCI')}</span>
-            <nav aria-label={t('Amministrazione')}>
-              <a href="#admin" className={route === 'admin' ? 'active' : ''}>
-                <ShieldCheck size={21} />
-                <span>{t('Amministrazione')}</span>
-              </a>
-            </nav>
-          </>
-        )}
-        <div className="sidebar-bottom">
-          <div className="sidebar-profile">
-            <span className="avatar">{account.username.slice(0, 1).toUpperCase()}</span>
-            <span>
-              <strong>{account.username}</strong>
-              <small>
-                {account.role === 'ADMIN' ? t('Amministratore') : t('Il tuo spazio personale')}
-              </small>
-            </span>
-            <button
-              className="icon-button"
-              onClick={() => {
-                void logout()
-              }}
-              aria-label={t('Esci dall’account')}
-              title={t('Esci')}
-            >
-              <LogOut size={18} />
-            </button>
-          </div>
-        </div>
-      </aside>
-      <div className="main-column">
-        <header className="topbar">
-          <div className="breadcrumb">
-            <button
-              className="icon-button sidebar-toggle"
-              aria-label={collapsed ? t('Espandi menu') : t('Riduci menu')}
-              onClick={() => setCollapsed(!collapsed)}
-            >
-              {collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
-            </button>
-            <span>{t('Il tuo quotidiano')}</span>
-            <span className="breadcrumb-slash">/</span>
-            <strong>{label}</strong>
-          </div>
-          <div className="topbar-right">
-            <span className={`sync-label ${saving || loading || workspaceError ? 'saving' : ''}`}>
-              <span className="dot" />
-              {saving
-                ? t('Salvataggio…')
-                : loading
-                  ? t('Sincronizzazione…')
-                  : conflict
-                    ? t('Da ricaricare')
-                    : workspaceError
-                      ? t('Da verificare')
-                      : t('Sincronizzato')}
-            </span>
-            <button
-              className="icon-button"
-              aria-label={t('Sincronizza adesso')}
-              disabled={saving || loading}
-              onClick={() => {
-                void refresh()
-              }}
-            >
-              <RefreshCw size={18} className={loading ? 'spin' : ''} />
-            </button>
-            <span className="avatar small">{account.username.slice(0, 1).toUpperCase()}</span>
-            <button
-              className="icon-button mobile-logout"
-              onClick={() => {
-                void logout()
-              }}
-              aria-label={t('Esci dall’account')}
-              title={t('Esci')}
-            >
-              <LogOut size={18} />
-            </button>
-          </div>
-        </header>
-        <main id="main" className="main-content">
-          {error && <ErrorNotice message={error} />}{' '}
-          {workspaceError && (
-            <ErrorNotice
-              message={workspaceError}
-              retry={() => {
-                void refresh()
-              }}
+    <AppShell
+      routes={routes}
+      route={route}
+      label={label}
+      username={account.username}
+      admin={account.role === 'ADMIN'}
+      onLogout={() => {
+        void logout()
+      }}
+      sync={{ saving, loading, conflict, error: workspaceError, ready: !!workspace }}
+      onRefresh={() => {
+        void refresh()
+      }}
+    >
+      {error && <ErrorNotice message={error} />}
+      {(workspaceError || conflict) && (
+        <ErrorNotice
+          message={workspaceError || t('Da ricaricare')}
+          retry={() => {
+            void refresh()
+          }}
+        />
+      )}
+      <div className="page-enter" key={route}>
+        {route === 'admin' ? (
+          account.role === 'ADMIN' ? (
+            <AdminPage />
+          ) : (
+            <EmptyState
+              icon={<ShieldCheck size={28} />}
+              title={t('Uno spazio riservato')}
+              description={t('Questa pagina è accessibile soltanto agli amministratori.')}
             />
-          )}
-          <div className="page-enter" key={route}>
-            {route === 'admin' ? (
-              account.role === 'ADMIN' ? (
-                <AdminPage />
-              ) : (
-                <EmptyState
-                  icon={<ShieldCheck size={28} />}
-                  title={t('Uno spazio riservato')}
-                  description={t('Questa pagina è accessibile soltanto agli amministratori.')}
-                />
-              )
-            ) : !workspace ? (
-              <div className="loading-workspace">
-                <Spinner />
-                <p className="muted">{t('Prepariamo la tua settimana…')}</p>
-              </div>
-            ) : route === 'diets' ? (
-              <DietsPage navigate={navigate} />
-            ) : route === 'shopping' ? (
-              <ShoppingPage />
-            ) : route === 'settings' ? (
-              <SettingsPage
-                account={account}
-                providers={providers}
-                refreshAccount={refreshAccount}
-              />
-            ) : (
-              <PlannerPage navigate={navigate} />
-            )}
+          )
+        ) : !workspace ? (
+          <div className="loading-workspace">
+            <Spinner />
+            <p className="muted">{t('Prepariamo la tua settimana…')}</p>
           </div>
-          <footer className="page-footer">
-            <span>Diet Reminder</span>
-            <span>{t('Un po’ più di equilibrio, ogni giorno.')}</span>
-          </footer>
-        </main>
+        ) : route === 'diets' ? (
+          <DietsPage navigate={navigate} />
+        ) : route === 'shopping' ? (
+          <ShoppingPage />
+        ) : route === 'settings' ? (
+          <SettingsPage account={account} providers={providers} refreshAccount={refreshAccount} />
+        ) : (
+          <PlannerPage navigate={navigate} />
+        )}
       </div>
-    </div>
+    </AppShell>
   )
 }

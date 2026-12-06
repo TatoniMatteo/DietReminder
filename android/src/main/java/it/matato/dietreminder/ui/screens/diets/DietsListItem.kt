@@ -1,5 +1,7 @@
 package it.matato.dietreminder.ui.screens.diets
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -14,14 +16,11 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.padding
 import it.matato.dietreminder.ui.theme.AppMotion
-import it.matato.dietreminder.ui.theme.AppSpace
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,9 +48,9 @@ fun DietsListItem(
 	}
 
 	val backgroundColor = if (diet.isActive) {
-		MaterialTheme.colorScheme.primaryContainer
+		MaterialTheme.colorScheme.surface
 	} else {
-		MaterialTheme.colorScheme.surfaceContainerLow
+		MaterialTheme.colorScheme.surface
 	}
 
     val animatedBackground by animateColorAsState(backgroundColor, tween(AppMotion.standard), label = "activeDiet")
@@ -62,7 +61,7 @@ fun DietsListItem(
 	) {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-            modifier = Modifier.clickable(onClick = onConfigure).padding(vertical = AppSpace.row),
+            modifier = Modifier.clickable(onClick = onConfigure).padding(vertical = 8.dp),
 			headlineContent = {
 				Text(
 					text = diet.name,
@@ -73,15 +72,17 @@ fun DietsListItem(
 			},
 			supportingContent = {
                 Text(
-                    text = if (diet.isActive) stringResource(R.string.diet_active_badge)
-                    else stringResource(R.string.window_minutes_value, diet.nextMealWindowMinutes),
+                    text = listOfNotNull(
+                        stringResource(R.string.diet_active_badge).takeIf { diet.isActive },
+                        stringResource(R.string.window_minutes_value, diet.nextMealWindowMinutes),
+                    ).joinToString(" · "),
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)
 			},
 			leadingContent = {
 				Box(
 					modifier = Modifier
-						.size(44.dp)
+						.size(32.dp)
 						.clip(MaterialTheme.shapes.medium)
 						.background(
 							if (diet.isActive) {
@@ -104,7 +105,7 @@ fun DietsListItem(
 						} else {
 							MaterialTheme.colorScheme.onPrimaryContainer
 						},
-						modifier = Modifier.size(21.dp),
+						modifier = Modifier.size(18.dp),
 					)
 				}
 			},

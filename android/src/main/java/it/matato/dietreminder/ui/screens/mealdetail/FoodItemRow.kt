@@ -71,7 +71,7 @@ fun FoodItemRow(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         ExposedDropdownMenuBox(
             expanded = expanded && filteredSuggestions.isNotEmpty(),
@@ -90,7 +90,7 @@ fun FoodItemRow(
                 label = {
                     Text(stringResource(R.string.food_item))
                 },
-                shape = MaterialTheme.shapes.medium,
+                shape = MaterialTheme.shapes.small,
                 singleLine = true,
                 enabled = !isOffline,
             )

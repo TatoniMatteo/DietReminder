@@ -29,6 +29,7 @@ fun OfflineScreen(
 	onContinueClick: () -> Unit,
 ) {
     AppStatusPage(
+        illustration = it.matato.dietreminder.ui.components.AppIllustration.Offline,
         icon = Icons.Rounded.CloudOff, title = stringResource(R.string.offline_title), message = stringResource(R.string.offline_message),
         primaryLabel = stringResource(R.string.retry), onPrimary = onRetryClick,
         secondaryLabel = stringResource(R.string.continue_offline), onSecondary = onContinueClick,

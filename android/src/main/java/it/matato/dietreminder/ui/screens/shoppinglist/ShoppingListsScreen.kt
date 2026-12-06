@@ -21,7 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import it.matato.dietreminder.ui.icons.AppIcons as Icons
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Switch
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -134,7 +134,7 @@ fun ShoppingListsContent(
 				title = {
 					Text(
 						text = stringResource(R.string.shopping_lists),
-                        style = MaterialTheme.typography.headlineLarge,
+                        style = MaterialTheme.typography.headlineSmall,
 						fontWeight = FontWeight.Bold,
 					)
 				},
@@ -163,16 +163,10 @@ fun ShoppingListsContent(
             }
 		},
 		floatingActionButton = {
-			OfflineAwareFloatingActionButton(
-				onClick = onCreateClick,
-				containerColor = MaterialTheme.colorScheme.primary,
-				contentColor = MaterialTheme.colorScheme.onPrimary,
-			) {
-				Icon(
-					imageVector = Icons.Rounded.Add,
-					contentDescription = stringResource(R.string.new_shopping_list),
-				)
-			}
+            it.matato.dietreminder.ui.components.AppButton(
+                label = stringResource(R.string.new_shopping_list),
+                onClick = onCreateClick, enabled = !isOffline,
+            )
 		},
 	) { innerPadding ->
 		if (shoppingLists.isEmpty()) {
@@ -195,7 +189,7 @@ fun ShoppingListsContent(
 					top = 12.dp,
 					bottom = 88.dp,
 				),
-				verticalArrangement = Arrangement.spacedBy(AppSpace.item),
+				verticalArrangement = Arrangement.spacedBy(24.dp),
 			) {
 				items(
 					items = shoppingLists,
@@ -240,7 +234,7 @@ private fun ShoppingListCard(
 		modifier = Modifier
 			.fillMaxWidth()
 			.clickable(onClick = onClick),
-		shape = MaterialTheme.shapes.large,
+		shape = MaterialTheme.shapes.medium,
 	) {
 		Column(
 			modifier = Modifier
@@ -251,7 +245,7 @@ private fun ShoppingListCard(
 				modifier = Modifier.fillMaxWidth(),
 				verticalAlignment = Alignment.CenterVertically,
 			) {
-                IconContainer(icon = Icons.Rounded.ShoppingCart, size = 48.dp, iconSize = 24.dp)
+                IconContainer(icon = Icons.Rounded.ShoppingCart, size = 32.dp, iconSize = 18.dp)
                 Spacer(Modifier.width(AppSpace.item))
 				Column(modifier = Modifier.weight(1f)) {
 					Text(
@@ -394,7 +388,7 @@ private fun NewShoppingListDialog(
 		title = { Text(stringResource(R.string.new_shopping_list)) },
 		text = {
 			Column(
-				verticalArrangement = Arrangement.spacedBy(AppSpace.item),
+				verticalArrangement = Arrangement.spacedBy(24.dp),
 			) {
 				OutlinedTextField(
                 shape = androidx.compose.material3.MaterialTheme.shapes.medium,
@@ -412,7 +406,7 @@ private fun NewShoppingListDialog(
 							.fillMaxWidth()
 							.clickable { importFromDiet = !importFromDiet },
 					) {
-						Checkbox(
+						Switch(
 							checked = importFromDiet,
 							onCheckedChange = { importFromDiet = it },
 						)
@@ -488,32 +482,11 @@ private fun RenameShoppingListDialog(
 
 @Composable
 private fun EmptyShoppingListsState() {
-	Column(
-		modifier = Modifier
-			.fillMaxWidth()
-			.padding(horizontal = 32.dp, vertical = 48.dp),
-		horizontalAlignment = Alignment.CenterHorizontally,
-		verticalArrangement = Arrangement.spacedBy(AppSpace.item),
-	) {
-		IconContainer(
-			icon = Icons.Rounded.ShoppingCart,
-			size = 64.dp,
-			iconSize = 32.dp,
-		)
-
-		Text(
-			text = stringResource(R.string.no_shopping_lists),
-			style = MaterialTheme.typography.titleMedium,
-			fontWeight = FontWeight.SemiBold,
-			color = MaterialTheme.colorScheme.onSurface,
-		)
-
-		Text(
-			text = stringResource(R.string.no_shopping_lists_desc),
-			style = MaterialTheme.typography.bodyMedium,
-			color = MaterialTheme.colorScheme.onSurfaceVariant,
-		)
-	}
+    it.matato.dietreminder.ui.components.AppEmptyState(
+        title = stringResource(R.string.no_shopping_lists),
+        description = stringResource(R.string.no_shopping_lists_desc),
+        illustration = it.matato.dietreminder.ui.components.AppIllustration.EmptyShopping,
+    )
 }
 
 @Preview(showBackground = true)

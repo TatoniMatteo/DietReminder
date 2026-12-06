@@ -42,13 +42,17 @@ fun GoogleBackupSection(vm: AccountViewModel) {
     if (status?.available == false) Text(stringResource(R.string.google_not_configured), style = MaterialTheme.typography.bodySmall)
     if (status?.available == true) {
         status.email?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(enabled = !busy, onClick = { vm.connectGoogleDrive { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }) { Text(stringResource(R.string.google_backup_connect)) }
             TextButton(enabled = !busy, onClick = vm::refreshGoogleBackups) { Text(stringResource(R.string.google_backup_refresh)) }
         }
         if (status.connected) {
             Button(enabled = !busy, onClick = vm::createGoogleBackup) { Text(stringResource(R.string.google_backup_create)) }
-            if (backups.isEmpty()) Text(stringResource(R.string.google_backup_empty), style = MaterialTheme.typography.bodySmall)
+            if (backups.isEmpty()) it.matato.dietreminder.ui.components.AppEmptyState(
+                title = stringResource(R.string.google_backup_title),
+                description = stringResource(R.string.google_backup_empty),
+                illustration = it.matato.dietreminder.ui.components.AppIllustration.Backup,
+            )
             backups.forEach { backup ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text(runCatching { DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.systemDefault()).format(Instant.parse(backup.createdTime)) }.getOrDefault(backup.name), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)

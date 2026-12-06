@@ -1,36 +1,14 @@
-import { courseSummary } from '../../lib/alternatives'
+import { WeekSelector, MealCard } from './WeekComponents'
 import { Select } from '../../components/Select'
 import { usePermission } from '../../lib/access'
-import { t, locale } from '../../lib/i18n'
+import { t } from '../../lib/i18n'
 import { useState, useRef } from 'react'
-import {
-  Plus,
-  Utensils,
-  Sun,
-  Sunrise,
-  Moon,
-  Cookie,
-  ChevronDown,
-  CalendarDays,
-  Pencil,
-  Trash2,
-  ArrowUpRight,
-  Leaf,
-  ShoppingBasket,
-} from 'lucide-react'
+import { Plus, ArrowUpRight, ShoppingBasket } from 'lucide-react'
 import { useWorkspace } from '../../app/WorkspaceContext'
-import { EmptyState, ConfirmDialog } from '../../components/ui'
-import { dayNames, mealNames, timeLabel, formatQuantity } from '../../lib/workspace'
+import { EmptyState, ConfirmDialog, PageHeader, Button } from '../../components/ui'
+import { dayNames } from '../../lib/workspace'
 import type { Meal } from '../../lib/types'
 import { MealEditor } from './MealEditor'
-const mealIcons = {
-  BREAKFAST: Sunrise,
-  MORNING_SNACK: Cookie,
-  LUNCH: Sun,
-  AFTERNOON_SNACK: Cookie,
-  DINNER: Moon,
-  OTHER: Utensils,
-}
 export function PlannerPage({ navigate }: { navigate: (route: string) => void }) {
   const { workspace, save, saving: savingRemote, error } = useWorkspace()
   const canWrite = usePermission('DIETS_WRITE')
@@ -92,65 +70,26 @@ export function PlannerPage({ navigate }: { navigate: (route: string) => void })
           {t('Questa sezione è disponibile in sola lettura con i tuoi permessi.')}
         </p>
       )}
-      <div className="page-heading">
-        <div>
-          <span className="eyebrow">{t('UN GIORNO ALLA VOLTA')}</span>
-          <h1>
-            {t('La tua settimana')}
-            <span className="heading-dot">.</span>
-          </h1>
-          <p className="muted">{t('Un po’ di organizzazione, più spazio per te.')}</p>
-        </div>
-        <button
-          className="button primary"
-          disabled={!diet || saving}
-          onClick={() => startEdit('new')}
-        >
-          <Plus size={19} />
-          {t('Aggiungi pasto')}
-        </button>
-      </div>
-      <div className="planner-layout">
+      <PageHeader
+        title={t('La settimana')}
+        action={
+          <Button
+            disabled={!diet || saving}
+            onClick={() => startEdit('new')}
+            startIcon={<Plus size={24} aria-hidden="true" />}
+          >
+            {t('Aggiungi pasto')}
+          </Button>
+        }
+      />
+      <div className="planner-layout week-view">
         <section>
-          <div className="week-card surface">
-            <div className="section-heading">
-              <span className="subheading">
-                <CalendarDays size={19} />
-                {monday.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}
-              </span>
-              <button
-                className="text-button"
-                onClick={() => setDay(((new Date().getDay() + 6) % 7) + 1)}
-              >
-                {t('Oggi')}
-              </button>
-            </div>
-            <div className="week-days">
-              {dayNames.map((name, i) => {
-                const date = new Date(monday)
-                date.setDate(monday.getDate() + i)
-                return (
-                  <button
-                    aria-label={name}
-                    aria-pressed={day === i + 1}
-                    className={day === i + 1 ? 'selected' : ''}
-                    key={name}
-                    onClick={() => setDay(i + 1)}
-                  >
-                    <span>{name.slice(0, 3)}</span>
-                    <strong>{date.getDate()}</strong>
-                    <i
-                      className={
-                        s.meals.some((m) => m.dietId === diet?.id && m.dayOfWeek === i + 1)
-                          ? 'has-meals'
-                          : ''
-                      }
-                    />
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          <WeekSelector
+            monday={monday}
+            day={day}
+            setDay={setDay}
+            mealDays={s.meals.filter((m) => m.dietId === diet?.id).map((m) => m.dayOfWeek)}
+          />
           <div className="section-heading day-heading">
             <div>
               <h2>{dayNames[day - 1]}</h2>
@@ -175,7 +114,7 @@ export function PlannerPage({ navigate }: { navigate: (route: string) => void })
           </div>
           {!diet ? (
             <EmptyState
-              icon={<Leaf size={30} />}
+              illustration="empty-plans"
               title={t('Una settimana tutta da immaginare')}
               description={t(
                 'Crea il tuo primo piano alimentare. Poi aggiungi i pasti, con i tuoi tempi.',
@@ -189,13 +128,17 @@ export function PlannerPage({ navigate }: { navigate: (route: string) => void })
             />
           ) : meals.length === 0 ? (
             <EmptyState
-              icon={<Utensils size={30} />}
+              illustration="empty-week"
               title={t('Qui c’è spazio per un buon pasto')}
               description={t(
                 'Aggiungi la colazione, un pranzo o una piccola pausa. Comincia da quello che preferisci.',
               )}
               action={
-                <button className="button secondary" onClick={() => startEdit('new')}>
+                <button
+                  className="button secondary"
+                  disabled={saving}
+                  onClick={() => startEdit('new')}
+                >
                   <Plus size={17} />
                   {t('Aggiungi un pasto')}
                 </button>
@@ -204,76 +147,20 @@ export function PlannerPage({ navigate }: { navigate: (route: string) => void })
           ) : (
             <div className="meal-list">
               {meals.map((meal) => {
-                const Icon = mealIcons[meal.type]
                 const courses = s.courses
                   .filter((c) => c.mealId === meal.id)
                   .sort((a, b) => a.order - b.order)
-                const groups = [...new Set(courses.map((c) => c.alternativeGroup).filter(Boolean))]
                 const foods = s.foods.filter((f) => courses.some((c) => c.id === f.courseId))
                 return (
-                  <details className={`meal-card surface ${meal.type.toLowerCase()}`} key={meal.id}>
-                    <summary>
-                      <span className="meal-icon">
-                        <Icon size={22} />
-                      </span>
-                      <span className="meal-title">
-                        <strong>{meal.customTypeLabel || mealNames[meal.type]}</strong>
-                        <small>
-                          {(groups.length ? courseSummary(courses) : meal.description) ||
-                            (foods.length
-                              ? t('{0} ingredienti, una buona idea', { '0': foods.length })
-                              : t('Il tuo momento di pausa'))}
-                        </small>
-                      </span>
-                      <span className="meal-time">{timeLabel(meal.timeMinutes)}</span>
-                      <ChevronDown size={18} className="chevron" />
-                    </summary>
-                    <div className="meal-content">
-                      {courses.map((course) => (
-                        <div key={course.id}>
-                          {course.alternativeGroup && (
-                            <span className="tag">{t('Alternativa')}</span>
-                          )}
-                          {course.name && <h4>{course.name}</h4>}
-                          {course.description && (
-                            <p className="muted small">{course.description}</p>
-                          )}
-                          {s.foods
-                            .filter((x) => x.courseId === course.id)
-                            .sort((a, b) => a.order - b.order)
-                            .map((food) => (
-                              <div className="food-row" key={food.id}>
-                                <span>{food.name}</span>
-                                <span className="muted">
-                                  {formatQuantity(food.amount, food.unit)}
-                                </span>
-                              </div>
-                            ))}
-                        </div>
-                      ))}
-                      {!foods.length && (
-                        <p className="muted small">{t('Nessun ingrediente aggiunto.')}</p>
-                      )}
-                      <div className="meal-actions">
-                        <button
-                          className="text-button"
-                          disabled={saving}
-                          onClick={() => startEdit(meal)}
-                        >
-                          <Pencil size={16} />
-                          {t('Modifica')}
-                        </button>
-                        <button
-                          className="text-button danger-text"
-                          disabled={saving}
-                          onClick={() => startDelete(meal)}
-                        >
-                          <Trash2 size={16} />
-                          {t('Rimuovi')}
-                        </button>
-                      </div>
-                    </div>
-                  </details>
+                  <MealCard
+                    key={meal.id}
+                    meal={meal}
+                    courses={courses}
+                    foods={foods}
+                    saving={saving}
+                    onEdit={() => startEdit(meal)}
+                    onDelete={() => startDelete(meal)}
+                  />
                 )
               })}
             </div>

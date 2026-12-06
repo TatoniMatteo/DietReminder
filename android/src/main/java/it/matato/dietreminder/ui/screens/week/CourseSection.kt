@@ -51,7 +51,7 @@ private fun ItemRows(course: CourseWithItems) {
 		Row(
 			modifier = Modifier
 				.fillMaxWidth()
-				.padding(vertical = 3.dp),
+				.padding(vertical = 6.dp),
 			verticalAlignment = Alignment.Top,
 		) {
 			Box(

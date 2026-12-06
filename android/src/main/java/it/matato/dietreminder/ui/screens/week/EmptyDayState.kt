@@ -18,15 +18,16 @@ fun EmptyDayState(hasDiet: Boolean = true, onManageDiet: (() -> Unit)? = null) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = AppSpace.screen, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AppSpace.group),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
-            Icon(Icons.Rounded.CalendarToday, null, Modifier.padding(AppSpace.card).size(32.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
-        }
+        it.matato.dietreminder.ui.components.AppIllustrationImage(
+            if (hasDiet) it.matato.dietreminder.ui.components.AppIllustration.EmptyWeek
+            else it.matato.dietreminder.ui.components.AppIllustration.EmptyPlans)
+
         Text(stringResource(if (hasDiet) R.string.no_meals_for_day else R.string.week_start_title),
             style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         Text(stringResource(if (hasDiet) R.string.week_empty_description else R.string.week_no_diet_description),
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            modifier = Modifier.widthIn(max = 320.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         if (onManageDiet != null) {
             FilledTonalButton(onClick = onManageDiet) {
                 Text(stringResource(if (hasDiet) R.string.week_organize_day else R.string.week_choose_diet))

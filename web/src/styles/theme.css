@@ -1,63 +1,65 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&display=swap');
-
+/* Foundation tokens also feed the MUI theme. Bootstrap overrides only accent roles. */
 :root {
-  --bg: #101116;
-  --danger: #ffb4b0;
-  --faint: #72768b;
-  --green: #b7d7bf;
-  --line: #2a2c38;
-  --muted: #a1a3b4;
-  --primary: #91e7a6;
-  --radius: 24px;
-  --secondary: #b3cbb9;
-  --shadow: 0 18px 55px #00000014;
+  --bg: #111711;
+  --surface: #1b231b;
+  --text: #e4ece2;
+  --muted: #b2c0b1;
+  --primary: #a6d99e;
+  --on-primary: #173c1a;
+  --primary-container: #284b2a;
+  --on-primary-container: #c9ebc5;
+  --secondary: #8dd5c5;
+  --accent: #ffd166;
+  --danger: #ffb4ab;
+  --danger-bg: #690005;
+  --line: #39463b;
+  --faint: var(--muted);
+  --green: var(--primary);
+  --surface-high: color-mix(in srgb, var(--surface) 92%, var(--text));
+  --surface-hover: color-mix(in srgb, var(--surface) 88%, var(--text));
+  --radius: 16px;
+  --space: 16px;
+  --field-height: 56px;
+  --card-pad: 16px;
+  --page-pad: 32px;
   --sidebar: 248px;
-  --space: 26px;
-  --surface: #181a21;
-  --text: #e9e9f2;
-  --danger-bg: #4b292d;
+  --shadow: 0 4px 16px #0003;
+  font-family: Roboto, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
   color-scheme: dark;
-  --primary-container: #233e30;
-  font-family:
-    'DM Sans',
-    system-ui,
-    -apple-system,
-    sans-serif;
   -webkit-font-smoothing: antialiased;
   font-synthesis: none;
-  --surface-high: #20232d;
-  --surface-hover: #252834;
-  --card-pad: 26px;
-  --page-pad: 44px;
-  --on-primary: #103b27;
-  text-rendering: optimizeLegibility;
 }
-
 :root[data-theme='light'] {
-  --bg: #f7f8fc;
-  --danger: #a03942;
-  --faint: #8c91a2;
-  --green: #42765a;
-  --line: #e6e8f0;
-  --muted: #6c7185;
-  --primary: #246a42;
-  --secondary: #557c5d;
-  --shadow: 0 10px 40px #30354a05;
-  --surface: #fff;
-  --text: #282b3d;
-  --danger-bg: #ffeded;
+  --bg: #f6f9f4;
+  --surface: #ffffff;
+  --text: #1f2937;
+  --muted: #526052;
+  --primary: #2e7d32;
+  --on-primary: #ffffff;
+  --primary-container: #dceedb;
+  --on-primary-container: #245c28;
+  --secondary: #00695c;
+  --accent: #ffb300;
+  --danger: #b3261e;
+  --danger-bg: #ffdad6;
+  --line: #dfe5dc;
   color-scheme: light;
-  --primary-container: #ddf2e2;
-  --surface-high: #f0f1f7;
-  --surface-hover: #e9ebf5;
-  --on-primary: #fff;
 }
-
 :root[data-compact='true'] {
-  --radius: 19px;
-  --space: 16px;
-  --card-pad: 18px;
-  --page-pad: 28px;
+  --space: 12px;
+  --field-height: 48px;
+  --card-pad: 12px;
+  --page-pad: 24px;
+}
+@media (max-width: 599px) {
+  :root {
+    --page-pad: 16px;
+  }
+  :root[data-compact='true'] {
+    --page-pad: 12px;
+  }
 }
 
 * {
@@ -108,7 +110,7 @@ input,
 textarea,
 select,
 a {
-  outline-offset: 4px;
+  outline-offset: 2px;
 }
 
 button:focus-visible,
@@ -125,25 +127,28 @@ p {
 }
 
 h1 {
-  font-size: clamp(29px, 2.6vw, 39px);
-  font-weight: 650;
-  letter-spacing: -1.5px;
-  line-height: 1.22;
+  font-size: 2rem;
+  line-height: 1.25;
+  font-weight: 700;
 }
-
 h2 {
-  font-size: 21px;
+  font-size: 1.5rem;
+  line-height: 1.333333;
   font-weight: 600;
-  letter-spacing: -0.45px;
 }
-
 h3 {
-  font-size: 16px;
+  font-size: 1.25rem;
+  line-height: 1.4;
   font-weight: 600;
 }
-
 p {
-  line-height: 1.7;
+  line-height: 1.5;
+}
+@media (max-width: 599px) {
+  h1 {
+    font-size: 1.5rem;
+    line-height: 1.333333;
+  }
 }
 
 strong {
@@ -197,7 +202,7 @@ small {
 }
 
 .button:not(:disabled):active {
-  transform: scale(0.97);
+  background-image: linear-gradient(#0001, #0001);
 }
 
 .button.primary {
@@ -694,4 +699,39 @@ label small {
 :root[data-compact='true'] .select-option {
   min-height: 34px;
   padding-block: 6px;
+}
+
+/* Quiet, theme-aware scrollbars without hiding the scroll affordance. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 40%, transparent) transparent;
+}
+*:hover,
+*:focus-within {
+  scrollbar-color: color-mix(in srgb, var(--muted) 65%, transparent) transparent;
+}
+@supports not (scrollbar-width: thin) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--muted) 40%, transparent);
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--muted) 65%, transparent);
+  }
+}
+@media (forced-colors: active) {
+  * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
 }

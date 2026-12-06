@@ -1,5 +1,12 @@
 import { useState, useRef } from 'react'
-import { Modal, ErrorNotice, Spinner } from '../../components/ui'
+import {
+  Modal,
+  ErrorNotice,
+  TextField,
+  Switch,
+  SurfaceCard,
+  FormActions,
+} from '../../components/ui'
 import { useWorkspace } from '../../app/WorkspaceContext'
 import { parseDietJson, importDiet, type ImportedDiet } from '../../lib/diet-import'
 import { t } from '../../lib/i18n'
@@ -27,6 +34,7 @@ export function ImportDietDialog({ onClose }: { onClose: () => void }) {
       }}
     >
       <form
+        className="plan-import-r7"
         onSubmit={(e) => {
           e.preventDefault()
           if (!data) {
@@ -68,19 +76,18 @@ export function ImportDietDialog({ onClose }: { onClose: () => void }) {
             }}
           />
         </label>
-        <label>
-          {t('Oppure incolla il JSON')}
-          <textarea
-            rows={8}
-            value={raw}
-            onChange={(e) => change(e.target.value)}
-            disabled={saving || reading}
-            required
-          />
-        </label>
+        <TextField
+          label={t('Oppure incolla il JSON')}
+          multiline
+          minRows={5}
+          value={raw}
+          onChange={(e) => change(e.target.value)}
+          disabled={saving || reading}
+          required
+          fullWidth
+        />
         {data && (
-          <div className="surface import-preview">
-            <h3>{data.name}</h3>
+          <SurfaceCard title={data.name}>
             <p>
               {t('{0} pasti · {1} ingredienti', {
                 '0': data.meals.length,
@@ -91,28 +98,21 @@ export function ImportDietDialog({ onClose }: { onClose: () => void }) {
               })}
             </p>
             {conflict && (
-              <label className="import-choice">
-                <input
-                  type="checkbox"
-                  checked={overwrite}
-                  onChange={(e) => setOverwrite(e.target.checked)}
-                />
-                {t('Sostituisci la dieta esistente e tutti i suoi pasti.')}
-              </label>
+              <Switch
+                checked={overwrite}
+                onChange={(e) => setOverwrite(e.target.checked)}
+                label={t('Sostituisci la dieta esistente e tutti i suoi pasti.')}
+                disabled={saving}
+              />
             )}
-          </div>
+          </SurfaceCard>
         )}
-        <div className="modal-actions">
-          <button type="button" className="button secondary" disabled={saving} onClick={onClose}>
-            {t('Annulla')}
-          </button>
-          <button
-            className="button primary"
-            disabled={saving || reading || !raw.trim() || !!(data && conflict && !overwrite)}
-          >
-            {saving ? <Spinner /> : data ? t('Importa dieta') : t('Mostra anteprima')}
-          </button>
-        </div>
+        <FormActions
+          primaryLabel={data ? t('Importa dieta') : t('Mostra anteprima')}
+          onCancel={onClose}
+          busy={saving}
+          disabled={reading || !raw.trim() || !!(data && conflict && !overwrite)}
+        />
       </form>
     </Modal>
   )

@@ -61,7 +61,7 @@ fun QuantityInputRow(
 			modifier = Modifier.weight(1f),
 			label = { Text(stringResource(R.string.quantity)) },
 			keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-			shape = MaterialTheme.shapes.medium,
+			shape = MaterialTheme.shapes.small,
 			singleLine = true,
 		)
 
@@ -83,7 +83,7 @@ fun QuantityInputRow(
 					.fillMaxWidth()
 					.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = enabled),
 				label = { Text(stringResource(R.string.unit_label)) },
-				shape = MaterialTheme.shapes.medium,
+				shape = MaterialTheme.shapes.small,
 				singleLine = true,
 			)
 

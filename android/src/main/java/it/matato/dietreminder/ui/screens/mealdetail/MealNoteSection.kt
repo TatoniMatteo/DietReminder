@@ -3,7 +3,6 @@ package it.matato.dietreminder.ui.screens.mealdetail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import it.matato.dietreminder.ui.icons.AppIcons as Icons
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -12,7 +11,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import it.matato.dietreminder.R
 import it.matato.dietreminder.ui.LocalOfflineMode
-import it.matato.dietreminder.ui.components.SectionTitle
 import it.matato.dietreminder.ui.theme.DietTheme
 
 @Composable
@@ -22,19 +20,16 @@ fun MealNotesSection(
 ) {
 	val isOffline = LocalOfflineMode.current
 	Column(
-		verticalArrangement = Arrangement.spacedBy(8.dp),
+		verticalArrangement = Arrangement.spacedBy(16.dp),
 	) {
-		SectionTitle(
-			title = stringResource(R.string.additional_notes),
-			icon = Icons.AutoMirrored.Rounded.StickyNote2,
-		)
 
 		OutlinedTextField(
+            label = { androidx.compose.material3.Text(stringResource(R.string.additional_notes)) },
 			value = description,
 			onValueChange = onDescriptionChange,
 			modifier = Modifier.fillMaxWidth(),
-			shape = androidx.compose.material3.MaterialTheme.shapes.large,
-			minLines = 3,
+			shape = androidx.compose.material3.MaterialTheme.shapes.small,
+			minLines = 2,
 			enabled = !isOffline,
 		)
 	}
@@ -53,7 +48,7 @@ fun CustomLabelField(
 			androidx.compose.material3.Text(stringResource(R.string.custom_label))
 		},
 		modifier = Modifier.fillMaxWidth(),
-		shape = androidx.compose.material3.MaterialTheme.shapes.medium,
+		shape = androidx.compose.material3.MaterialTheme.shapes.small,
 		singleLine = true,
 		enabled = !isOffline,
 	)

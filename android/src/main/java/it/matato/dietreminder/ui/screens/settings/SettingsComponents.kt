@@ -38,7 +38,7 @@ fun SettingsHeader() {
 	) {
 		Text(
 			text = stringResource(R.string.settings),
-			style = MaterialTheme.typography.headlineLarge,
+			style = MaterialTheme.typography.headlineSmall,
 			fontWeight = FontWeight.Bold,
         )
         Text(stringResource(R.string.settings_description), style = MaterialTheme.typography.bodyMedium,
@@ -77,7 +77,7 @@ fun SettingsSection(
 
 		AppCard(
 			modifier = Modifier,
-			shape = MaterialTheme.shapes.large,
+			shape = MaterialTheme.shapes.medium,
 			colors = CardDefaults.outlinedCardColors(
 				containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
 			),

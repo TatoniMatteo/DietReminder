@@ -144,7 +144,7 @@ fun WeekContent(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = AppSpace.screen, vertical = AppSpace.group),
-                    verticalArrangement = Arrangement.spacedBy(AppSpace.item),
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
                 ) {
                     item(key = "dayHeading") {
                         Row(Modifier.fillMaxWidth().padding(bottom = AppSpace.small), verticalAlignment = Alignment.CenterVertically) {

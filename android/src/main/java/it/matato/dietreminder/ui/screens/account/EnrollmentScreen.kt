@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import it.matato.dietreminder.R
@@ -26,13 +27,16 @@ fun EnrollmentScreen(vm: AccountViewModel) {
         while (true) { vm.refreshEnrollment(); delay(15_000) }
     }
     Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 440.dp).systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(stringResource(when (account.enrollmentStatus) {
                 EnrollmentStatus.PENDING_EMAIL -> R.string.enrollment_verify_title
                 EnrollmentStatus.PENDING_APPROVAL -> R.string.enrollment_pending_title
                 EnrollmentStatus.REJECTED -> R.string.enrollment_rejected_title
                 else -> R.string.enrollment_approved_title
             }), style = MaterialTheme.typography.headlineMedium)
+            if (account.enrollmentStatus == EnrollmentStatus.PENDING_APPROVAL) {
+                it.matato.dietreminder.ui.components.AppIllustrationImage(it.matato.dietreminder.ui.components.AppIllustration.Enrollment)
+            }
             Text(account.email)
             TextButton(onClick = vm::openServerConfiguration, enabled = !busy) { Text(stringResource(R.string.server_change)) }
             Text(stringResource(R.string.enrollment_steps))

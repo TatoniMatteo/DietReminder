@@ -77,14 +77,22 @@ fun ShoppingDayPlanner(
     Column(modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = AppSpace.screen), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             (listOf(-1 to "Tutti", 0 to "Senza giorno") + DayOfWeek.entries.map { it.value to it.label() }).forEach { (value, title) ->
-                FilterChip(selected == value, { selected = value }, label = { Text(title) }, modifier = Modifier.testTag("shoppingDay_$value"))
+                FilterChip(selected == value, { selected = value }, label = { Text(title) }, modifier = Modifier.heightIn(min = 48.dp).testTag("shoppingDay_$value"))
             }
         }
-        LazyColumn(contentPadding = PaddingValues(start = AppSpace.screen, end = AppSpace.screen, top = 12.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(AppSpace.item)) {
-            if (filtered.isEmpty()) item { Text(stringResource(R.string.shopping_pending_empty), Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        LazyColumn(contentPadding = PaddingValues(start = AppSpace.screen, end = AppSpace.screen, top = 12.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (filtered.isEmpty()) item {
+                if (entries.isEmpty()) {
+                    it.matato.dietreminder.ui.components.AppEmptyState(
+                        title = stringResource(R.string.no_items_in_list),
+                        description = stringResource(R.string.add_item),
+                        illustration = it.matato.dietreminder.ui.components.AppIllustration.EmptyShopping,
+                    )
+                } else Text(stringResource(R.string.shopping_pending_empty), Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             filtered.groupBy { it.purchaseDay?.value ?: 0 }.toSortedMap().forEach { (day, dayEntries) ->
                 item("day-$day") {
-                    Text(if (day == 0) "Senza giorno · dispensa" else "Acquisti di ${DayOfWeek.of(day).label()}", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp))
+                    Text(if (day == 0) "Senza giorno · dispensa" else "Acquisti di ${DayOfWeek.of(day).label()}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
                 }
                 dayEntries.groupBy { FoodCategories.classify(it.item.name, it.item.category) }.toSortedMap().forEach { (category, rows) ->
                     item("category-$day-$category") { Text("$category · ${rows.size} da acquistare", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) }
@@ -127,10 +135,10 @@ private fun ShoppingEntryRow(
     modifier: Modifier = Modifier,
 ) {
     AppCard(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(AppSpace.item), verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(entry.bought, { if (entry.day != null) onToggleDay(entry.day.id, !entry.bought) else onToggleItem(entry.item) }, enabled = !disabled, modifier = Modifier.testTag("shoppingCheck_${entry.key}"))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(entry.bought, { if (entry.day != null) onToggleDay(entry.day.id, !entry.bought) else onToggleItem(entry.item) }, enabled = !disabled, modifier = Modifier.size(48.dp).testTag("shoppingCheck_${entry.key}"))
             Column(Modifier.weight(1f).clickable(enabled = !disabled) { if (entry.day != null) onToggleDay(entry.day.id, !entry.bought) else onToggleItem(entry.item) }) {
-                Text(entry.item.name, style = MaterialTheme.typography.titleMedium, textDecoration = if (entry.bought) TextDecoration.LineThrough else null, color = if (entry.bought) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                Text(entry.item.name, style = MaterialTheme.typography.bodyLarge, textDecoration = if (entry.bought) TextDecoration.LineThrough else null, color = if (entry.bought) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
                 val quantity = entry.day?.displayQuantity ?: entry.item.displayQuantity
                 if (quantity.isNotEmpty()) Text(quantity, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 entry.neededDay?.let { Text("Serve ${it.label().lowercase()}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

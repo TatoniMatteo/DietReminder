@@ -386,12 +386,32 @@ class DietViewModel @Inject constructor(
 		}
 	}
 
-	fun saveMeal(meal: Meal, courses: List<CourseWithItems>) {
-		launchWrite {
-			dietRepository.saveMeal(meal, courses)
-			it.matato.dietreminder.widget.Widgets.updateAll(application)
-		}
-	}
+    fun saveMeal(meal: Meal, courses: List<CourseWithItems>, onResult: ((Result<Unit>) -> Unit)? = null) {
+        viewModelScope.launch {
+            if (UpdateManagerStatus.writesBlocked) {
+                _writeBlockedEvents.emit(Unit)
+                onResult?.invoke(Result.failure(OfflineWriteException()))
+                return@launch
+            }
+            val result = try {
+                dietRepository.saveMeal(meal, courses)
+                Result.success(Unit)
+            } catch (exception: kotlinx.coroutines.CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                if (exception is OfflineWriteException) _writeBlockedEvents.emit(Unit)
+                AppLog.e("Meal save failed", exception)
+                Result.failure<Unit>(exception)
+            }
+            onResult?.invoke(result)
+            if (result.isSuccess) {
+                try { it.matato.dietreminder.widget.Widgets.updateAll(application) }
+                catch (exception: kotlinx.coroutines.CancellationException) { throw exception }
+                catch (exception: Exception) { AppLog.e("Widget update failed", exception) }
+            }
+        }
+    }
+
 
 	fun deleteMeal(id: Long) {
 		launchWrite {

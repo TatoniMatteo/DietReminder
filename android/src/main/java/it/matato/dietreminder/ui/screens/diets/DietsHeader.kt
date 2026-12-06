@@ -18,7 +18,7 @@ import it.matato.dietreminder.ui.theme.AppSpace
 fun DietsHeader(count: Int, onImportClick: () -> Unit, isOffline: Boolean = LocalOfflineMode.current) {
     Column(verticalArrangement = Arrangement.spacedBy(AppSpace.inline)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.diets), Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.diets), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
                 Text(count.toString(), Modifier.testTag("dietsCount").padding(horizontal = 10.dp, vertical = 6.dp),
                     style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)

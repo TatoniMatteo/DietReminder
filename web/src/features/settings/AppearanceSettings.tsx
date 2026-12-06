@@ -1,6 +1,7 @@
+import { Switch } from '../../components/ui'
 import { t, localizedArray } from '../../lib/i18n'
 import { useEffect, useState } from 'react'
-import { Monitor, Moon, Sun, Rows3, Palette, Sparkles, Accessibility } from 'lucide-react'
+import { Monitor, Moon, Sun, Rows3, Palette, Sparkles, Accessibility, Plus } from 'lucide-react'
 import { appearance, type Appearance } from '../../lib/appearance'
 import { LanguageSelector } from '../../components/LanguageSelector'
 const presets = localizedArray([
@@ -9,6 +10,11 @@ const presets = localizedArray([
   ['#2563eb', 'Blu'],
   ['#be5143', 'Corallo'],
   ['#a66b00', 'Ambra'],
+  ['#0f766e', 'Petrolio'],
+  ['#0891b2', 'Ciano'],
+  ['#4f46e5', 'Indaco'],
+  ['#be185d', 'Rosa'],
+  ['#c2410c', 'Arancione'],
 ])
 export function AppearanceSettings() {
   const [settings, setSettings] = useState(appearance.get)
@@ -18,6 +24,9 @@ export function AppearanceSettings() {
     window.addEventListener('appearance-changed', changed)
     return () => window.removeEventListener('appearance-changed', changed)
   }, [])
+  const systemColor = settings.colorMode === 'system' && settings.systemAccentAvailable
+  const customColor =
+    settings.colorMode === 'custom' && !presets.some(([seed]) => seed === settings.seed)
   function update(patch: Partial<Appearance>) {
     setTemporary(!appearance.update(patch))
   }
@@ -58,10 +67,9 @@ export function AppearanceSettings() {
               : t('Questo browser non espone un colore di sistema.')}
           </small>
         </span>
-        <input
-          type="checkbox"
-          role="switch"
-          aria-label={t('Colori dinamici del sistema')}
+        <Switch
+          hideLabel
+          label={t('Colori dinamici del sistema')}
           disabled={!settings.systemAccentAvailable}
           checked={settings.colorMode === 'system' && settings.systemAccentAvailable}
           onChange={(e) =>
@@ -75,16 +83,7 @@ export function AppearanceSettings() {
           }
         />
       </div>
-      <label className="accent-picker">
-        {t('Colore dell’app')}
-        <input
-          type="color"
-          aria-label={t('Colore dell’app')}
-          value={settings.seed}
-          disabled={settings.colorMode === 'system' && settings.systemAccentAvailable}
-          onChange={(e) => update({ seed: e.target.value, colorMode: 'custom' })}
-        />
-      </label>
+      <span className="preference-label">{t('Colore dell’app')}</span>
       <div className="color-presets" role="group" aria-label={t('Colori predefiniti')}>
         {presets.map(([seed, label]) => (
           <button
@@ -92,12 +91,25 @@ export function AppearanceSettings() {
             type="button"
             className="color-preset"
             aria-label={t('Colore {0}', { '0': label })}
-            aria-pressed={settings.colorMode === 'custom' && settings.seed === seed}
-            disabled={settings.colorMode === 'system' && settings.systemAccentAvailable}
+            aria-pressed={!systemColor && settings.seed === seed}
+            disabled={systemColor}
             onClick={() => update({ seed, colorMode: 'custom' })}
             style={{ background: seed }}
           />
         ))}
+        <label
+          className={`color-custom ${customColor ? 'selected' : ''} ${systemColor ? 'disabled' : ''}`}
+          title={t('Colore personalizzato')}
+        >
+          <Plus size={24} aria-hidden="true" />
+          <input
+            type="color"
+            aria-label={t('Colore personalizzato')}
+            value={settings.seed}
+            disabled={systemColor}
+            onChange={(e) => update({ seed: e.target.value, colorMode: 'custom' })}
+          />
+        </label>
       </div>
       <button
         className="text-button"
@@ -116,10 +128,9 @@ export function AppearanceSettings() {
           <strong>{t('Più compatto')}</strong>
           <small>{t('Meno spazio, la stessa chiarezza.')}</small>
         </span>
-        <input
-          type="checkbox"
-          role="switch"
-          aria-label={t('Interfaccia compatta')}
+        <Switch
+          hideLabel
+          label={t('Interfaccia compatta')}
           checked={settings.compact}
           onChange={(e) => update({ compact: e.target.checked })}
         />
@@ -132,10 +143,9 @@ export function AppearanceSettings() {
             {t('Le preferenze di accessibilità del sistema vengono sempre rispettate.')}
           </small>
         </span>
-        <input
-          type="checkbox"
-          role="switch"
-          aria-label={t('Riduci le animazioni')}
+        <Switch
+          hideLabel
+          label={t('Riduci le animazioni')}
           checked={settings.reducedMotion}
           onChange={(e) => update({ reducedMotion: e.target.checked })}
         />

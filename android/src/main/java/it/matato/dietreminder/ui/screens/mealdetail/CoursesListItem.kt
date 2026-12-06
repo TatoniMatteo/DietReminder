@@ -50,14 +50,14 @@ fun CourseListItem(
             horizontal = AppSpace.screen,
             vertical = AppSpace.group,
         ),
-        verticalArrangement = Arrangement.spacedBy(AppSpace.item),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(24.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
@@ -70,7 +70,7 @@ fun CourseListItem(
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(8.dp))
 
             OutlinedTextField(
                 value = courseWithItems.course.name,
@@ -85,7 +85,7 @@ fun CourseListItem(
                 label = {
                     Text(stringResource(R.string.course_name_hint))
                 },
-                shape = MaterialTheme.shapes.medium,
+                shape = MaterialTheme.shapes.small,
                 singleLine = true,
                 enabled = !isOffline,
             )

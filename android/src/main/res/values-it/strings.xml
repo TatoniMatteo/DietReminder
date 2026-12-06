@@ -490,4 +490,12 @@
     <string name="pdf_no_meals">Nessun pasto pianificato.</string>
     <string name="pdf_alternative">Alternativa %1$d</string>
     <string name="export_json_name">Esporta %1$s in JSON</string>
+    <string name="week_or">Oppure</string>
+    <string name="meal_data">Dati del pasto</string>
+    <string name="meal_create">Crea pasto</string>
+    <string name="meal_save_changes">Salva modifiche</string>
+    <string name="meal_discard_title">Uscire senza salvare?</string>
+    <string name="meal_discard_message">Le modifiche non salvate andranno perse.</string>
+    <string name="meal_discard_action">Esci senza salvare</string>
+    <string name="meal_delete_confirmation">Eliminare questo pasto e i suoi ingredienti?</string>
 </resources>

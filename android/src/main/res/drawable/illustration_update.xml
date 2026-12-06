@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Source: web/public/illustrations/update.svg; vector paths only. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="160dp" android:height="120dp" android:viewportWidth="320" android:viewportHeight="240">
+    <path android:fillColor="#DCEEDB" android:pathData="M45,204 A115,13 0 1,0 275,204 A115,13 0 1,0 45,204 Z" />
+    <path android:fillColor="#E5F1E1" android:pathData="M38 152C9 100 59 56 105 63C138 13 220 29 245 75C299 85 310 150 264 180C219 218 79 207 38 152Z" />
+    <path android:fillColor="#82AD78" android:pathData="M48 174Q19 131 31 109Q76 119 74 164M253 171Q259 124 290 113Q303 156 253 171" />
+    <path android:fillColor="#FFFFFF" android:pathData="M123,35 H197 A20,20 0 0,1 217,55 V186 A20,20 0 0,1 197,206 H123 A20,20 0 0,1 103,186 V55 A20,20 0 0,1 123,35 Z" android:strokeColor="#2E7D32" android:strokeWidth="3" />
+    <path android:fillColor="#00000000" android:pathData="M160 151V83m-25 25 25-25 25 25" android:strokeColor="#2E7D32" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:fillColor="#82AD78" android:pathData="M138.5,177 H181.5 A3.5,3.5 0 0,1 185,180.5 V180.5 A3.5,3.5 0 0,1 181.5,184 H138.5 A3.5,3.5 0 0,1 135,180.5 V180.5 A3.5,3.5 0 0,1 138.5,177 Z" />
+</vector>

@@ -11,7 +11,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.imePadding
 import it.matato.dietreminder.ui.theme.AppSpace
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import it.matato.dietreminder.ui.components.AppErrorNotice
+import it.matato.dietreminder.ui.components.AppFormActions
+import it.matato.dietreminder.ui.components.AppConfirmDialog
+import it.matato.dietreminder.ui.components.AppSectionHeader
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -46,6 +53,7 @@ fun MealDetailScreen(
 	dayOfWeek: DayOfWeek,
 	onBack: () -> Unit,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
 	val diets by vm.diets.collectAsState()
 	val mealRemindersEnabled by vm.mealRemindersEnabled.collectAsState()
 	val suggestions by vm.existingFoodNames.collectAsState()
@@ -61,6 +69,13 @@ fun MealDetailScreen(
 	var isNotificationEnabled by remember { mutableStateOf(true) }
 
 	var showTimePicker by rememberSaveable { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var saveError by remember { mutableStateOf<String?>(null) }
+    var baseline by remember { mutableStateOf("") }
+    var leaving by remember { mutableStateOf(false) }
+    fun draftKey() = listOf(type, timeMinutes, customLabel, description, isNotificationEnabled, courses).toString()
+    fun requestBack() { if (!saving) { if (draftKey() != baseline) leaving = true else onBack() } }
+    BackHandler(enabled = !isLoading) { requestBack() }
 
 	val diet = remember(diets, dietId) {
 		diets.find { it.id == dietId }
@@ -96,10 +111,12 @@ fun MealDetailScreen(
 			isNotificationEnabled = true
 		}
 
+        baseline = draftKey()
 		isLoading = false
 	}
 
 	fun saveMeal() {
+		if (saving) return
 		val currentMeal = meal ?: return
 
 		val updatedMeal = currentMeal.copy(
@@ -114,8 +131,13 @@ fun MealDetailScreen(
 			isNotificationEnabled = isNotificationEnabled,
 		)
 
-		vm.saveMeal(updatedMeal, courses)
-		onBack()
+        saving = true
+        saveError = null
+        vm.saveMeal(updatedMeal, courses) { result ->
+            saving = false
+            if (result.isSuccess) onBack()
+            else saveError = result.exceptionOrNull()?.localizedMessage ?: context.getString(R.string.account_generic_error)
+        }
 	}
 
 	fun deleteMeal() {
@@ -143,6 +165,8 @@ fun MealDetailScreen(
 	val isNotificationSwitchEnabled = mealRemindersEnabled && isDayNotificationEnabled
 
 	MealDetailContent(
+        saving = saving,
+        saveError = saveError,
 		isLoading = isLoading,
 		isNew = mealId == 0L,
 		type = type,
@@ -153,7 +177,7 @@ fun MealDetailScreen(
 		isNotificationSwitchEnabled = isNotificationSwitchEnabled,
 		courses = courses,
 		suggestions = suggestions,
-		onBack = onBack,
+		onBack = ::requestBack,
 		onSave = ::saveMeal,
 		onDelete = ::deleteMeal,
 		onTimeClick = { showTimePicker = true },
@@ -181,6 +205,9 @@ fun MealDetailScreen(
 		},
 	)
 
+    if (leaving) AppConfirmDialog(stringResource(R.string.meal_discard_title), stringResource(R.string.meal_discard_message),
+        stringResource(R.string.meal_discard_action), onConfirm = onBack, onClose = { leaving = false })
+
 	if (showTimePicker) {
 		TimePickerDialog(
 			title = stringResource(R.string.meal_time),
@@ -198,6 +225,8 @@ fun MealDetailScreen(
 
 @Composable
 fun MealDetailContent(
+    saving: Boolean = false,
+    saveError: String? = null,
 	isLoading: Boolean,
 	isNew: Boolean,
 	type: MealType,
@@ -221,12 +250,17 @@ fun MealDetailContent(
 	onUpdateCourse: (Int, CourseWithItems) -> Unit,
 	onDeleteCourse: (Int) -> Unit,
 ) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(saveError) { if (saveError != null) listState.scrollToItem(0) }
+    var deleting by remember { mutableStateOf(false) }
+    if (deleting) AppConfirmDialog(stringResource(R.string.delete), stringResource(R.string.meal_delete_confirmation),
+        stringResource(R.string.delete), onConfirm = { deleting = false; onDelete() }, onClose = { deleting = false })
+    androidx.compose.runtime.CompositionLocalProvider(it.matato.dietreminder.ui.LocalOfflineMode provides
+        (it.matato.dietreminder.ui.LocalOfflineMode.current || saving)) {
+
 	Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            if (!isLoading) MealActions(isNew, onBack, onSave, onDelete,
-                Modifier.padding(horizontal = AppSpace.screen, vertical = AppSpace.inline))
-        },
+        topBar = {},
     ) { padding ->
 		if (isLoading) {
 			Box(
@@ -238,7 +272,7 @@ fun MealDetailContent(
 				CircularProgressIndicator()
 			}
 		} else {
-			LazyColumn(
+			LazyColumn(state = listState,
 				modifier = Modifier
 					.testTag("meal_detail_list")
 					.fillMaxSize()
@@ -251,7 +285,13 @@ fun MealDetailContent(
 					bottom = AppSpace.section,
 				),
 			) {
-				item {
+                item {
+                    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        androidx.compose.material3.TextButton(onClick = onBack, enabled = !saving) { androidx.compose.material3.Text(stringResource(R.string.back)) }
+                        if (!isNew) androidx.compose.material3.TextButton(onClick = { deleting = true }, enabled = !saving && !it.matato.dietreminder.ui.LocalOfflineMode.current) {
+                            androidx.compose.material3.Text(stringResource(R.string.delete), color = androidx.compose.material3.MaterialTheme.colorScheme.error)
+                        }
+                    }
 					MealHeader(
                         showActions = false,
 						isNew = isNew,
@@ -263,6 +303,8 @@ fun MealDetailContent(
 					)
 				}
 
+                item { AppSectionHeader(stringResource(R.string.meal_data)) }
+                if (saveError != null) item { AppErrorNotice(saveError) }
 				item {
 					MealInformationSection(
 						timeMinutes = timeMinutes,
@@ -313,9 +355,16 @@ fun MealDetailContent(
 						)
 					}
 				}
+                item {
+                    AppFormActions(stringResource(if (isNew) R.string.meal_create else R.string.meal_save_changes),
+                        stringResource(R.string.cancel), onSave, onBack, busy = saving,
+                        enabled = !it.matato.dietreminder.ui.LocalOfflineMode.current)
+                }
+
 			}
 		}
 	}
+}
 }
 
 @Preview(showBackground = true)
