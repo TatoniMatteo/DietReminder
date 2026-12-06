@@ -79,7 +79,7 @@ fun CoursesList(
     onAddAlternative: (Int) -> Unit = {},
 	onAddCourse: () -> Unit,
 ) {
-	val isOffline = LocalOfflineMode.current
+    val isOffline = LocalOfflineMode.current
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         courses.forEachIndexed { index, course ->
             AppCard(Modifier.fillMaxWidth()) {
@@ -102,7 +102,7 @@ fun CoursesList(
 fun EmptyCourses(
 	onAddCourse: () -> Unit,
 ) {
-	val isOffline = LocalOfflineMode.current
+    val isOffline = LocalOfflineMode.current
     it.matato.dietreminder.ui.components.AppEmptyState(
         stringResource(R.string.courses), stringResource(R.string.add_course),
         it.matato.dietreminder.ui.components.AppIllustration.EmptyMeal,

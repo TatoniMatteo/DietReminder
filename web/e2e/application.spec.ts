@@ -1,3 +1,5 @@
+import { itemAction } from './helpers/shopping'
+import { selectTime } from './helpers/time'
 import { selectOption } from './helpers/select'
 import { completeEnrollment } from './helpers/enrollment'
 import { test, expect } from '@playwright/test'
@@ -15,7 +17,7 @@ test('real account, workspace edits, shopping, session persistence and responsiv
   await page.getByLabel('Password', { exact: true }).fill('Browser-e2e-password-2026')
   await page.getByRole('button', { name: 'Crea il tuo spazio' }).click()
   await completeEnrollment(page, email)
-  await expect(page.getByRole('heading', { name: 'La tua settimana.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'La settimana' })).toBeVisible()
   const me = (await (await page.request.get('/api/web/auth/me')).json()) as WebSession
   await writeFile(
     info.outputPath('created-user.json'),
@@ -27,16 +29,19 @@ test('real account, workspace edits, shopping, session persistence and responsiv
   await page.getByRole('button', { name: 'Salva piano' }).click()
   await expect(page.getByRole('heading', { name: 'Il piano del browser' })).toBeVisible()
   await page.getByRole('link', { name: 'La settimana', exact: true }).click()
-  await page.getByRole('button', { name: 'Lunedì', exact: true }).click()
+  await page.getByRole('button', { name: /^Lunedì / }).click()
   await page.getByRole('button', { name: 'Aggiungi pasto', exact: true }).click()
   await selectOption(page.getByLabel('Pasto', { exact: true }), 'LUNCH')
-  await page.getByLabel('Orario').fill('12:30')
+  await selectTime(page, 'Orario', '12:30')
   await page.getByLabel('Una nota per te').fill('Un pranzo semplice, dal web')
-  await page.getByRole('button', { name: 'Aggiungi', exact: true }).click()
+  await page.getByRole('button', { name: 'Aggiungi portata', exact: true }).first().click()
+  await page
+    .getByRole('button', { name: 'Aggiungi ingrediente alla portata 1', exact: true })
+    .click()
   await page.getByRole('textbox', { name: 'Ingrediente 1', exact: true }).fill('Pomodori')
   await page.getByRole('textbox', { name: 'Quantità 1', exact: true }).fill('150')
   await page.getByLabel('Nome della portata 1', { exact: true }).fill('Primo')
-  await page.getByRole('button', { name: 'Aggiungi portata', exact: true }).click()
+  await page.getByRole('button', { name: 'Aggiungi portata', exact: true }).first().click()
   await page.getByLabel('Nome della portata 2', { exact: true }).fill('Contorno')
   await page
     .getByRole('button', { name: 'Aggiungi ingrediente alla portata 2', exact: true })
@@ -60,9 +65,9 @@ test('real account, workspace edits, shopping, session persistence and responsiv
     path: test.info().outputPath('dietreminder-web-courses.png'),
     animations: 'disabled',
   })
-  await page.getByRole('button', { name: 'Salva pasto' }).click()
+  await page.getByRole('button', { name: /^(Crea pasto|Salva modifiche)$/ }).click()
   await expect(page.getByRole('region', { name: 'Editor pasto' })).not.toBeVisible()
-  await page.locator('summary').filter({ hasText: 'Pranzo' }).click()
+  await expect(page.locator('details.meal-card')).toHaveAttribute('open', '')
   await expect(page.getByText('Pomodori', { exact: true })).toBeVisible()
   const workspace = await (await page.request.get('/api/workspace')).json()
   expect(workspace.snapshot.foods[0].name).toBe('Pomodori')
@@ -86,7 +91,7 @@ test('real account, workspace edits, shopping, session persistence and responsiv
     data: { baseVersion: workspace.version, requestId: crypto.randomUUID(), snapshot: remote },
   })
   expect(remoteWrite.status()).toBe(200)
-  await page.getByRole('button', { name: 'Salva pasto' }).click()
+  await page.getByRole('button', { name: /^(Crea pasto|Salva modifiche)$/ }).click()
   await expect(page.getByRole('region', { name: 'Editor pasto' }).getByRole('alert')).toContainText(
     'I dati sono cambiati',
   )
@@ -94,27 +99,28 @@ test('real account, workspace edits, shopping, session persistence and responsiv
     (await (await page.request.get('/api/workspace')).json()).snapshot.meals[0].description,
   ).toBe(remote.meals[0].description)
   await page.getByRole('button', { name: 'Torna alla settimana', exact: true }).click()
+  await page
+    .getByRole('dialog', { name: 'Uscire senza salvare?' })
+    .getByRole('button', { name: 'Esci senza salvare', exact: true })
+    .click()
   await page.getByRole('button', { name: 'Riprova', exact: true }).click()
   await expect(page.getByText(remote.meals[0].description, { exact: true })).toBeVisible()
 
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'La tua settimana.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'La settimana' })).toBeVisible()
   await page.getByRole('link', { name: 'La spesa', exact: true }).click()
   await page.getByRole('button', { name: 'Nuova lista' }).click()
   await page.getByLabel('Nome della lista').fill('Spesa dal web')
   await page
-    .getByRole('checkbox', { name: 'Importa gli ingredienti del piano associato', exact: true })
+    .getByRole('switch', { name: 'Importa gli ingredienti del piano associato', exact: true })
     .uncheck()
   await page.getByRole('button', { name: 'Crea lista' }).click()
   await page.getByLabel('Nuovo ingrediente').fill('Mele')
   await page.getByLabel('Quantità', { exact: true }).fill('2')
   await selectOption(page.getByLabel('Unità', { exact: true }), 'PIECES')
   await page.getByRole('button', { name: 'Aggiungi ingrediente', exact: true }).click()
-  await page.getByRole('button', { name: 'Acquistato: Mele' }).click()
-  await expect(page.getByRole('button', { name: 'Da acquistare: Mele' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  await page.getByRole('checkbox', { name: 'Da acquistare: Mele' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Acquistato: Mele' })).toBeChecked()
   const saved = await (await page.request.get('/api/workspace')).json()
   const native = structuredClone(saved.snapshot)
   native.items.push({
@@ -147,7 +153,7 @@ test('real account, workspace edits, shopping, session persistence and responsiv
     ).status(),
   ).toBe(200)
   await page.reload()
-  await page.getByRole('button', { name: 'Organizza Insalata fresca, Lunedì', exact: true }).click()
+  await itemAction(page, 'Insalata fresca, Lunedì', 'organize')
   await page.getByLabel('Categoria', { exact: true }).fill('Orto e mercato')
   await selectOption(
     page
@@ -163,7 +169,7 @@ test('real account, workspace edits, shopping, session persistence and responsiv
   await expect(page.getByRole('dialog')).not.toBeVisible()
   await page.getByRole('button', { name: 'Domenica', exact: true }).click()
   await expect(
-    page.getByRole('button', { name: 'Acquistato: Insalata fresca, Lunedì', exact: true }),
+    page.getByRole('checkbox', { name: 'Da acquistare: Insalata fresca, Lunedì', exact: true }),
   ).toBeVisible()
   await expect(page.getByText('Orto e mercato', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Tutti', exact: true }).click()
@@ -182,11 +188,11 @@ test('real account, workspace edits, shopping, session persistence and responsiv
   expect(reminded.remindersEnabled).toBe(true)
   expect(reminded.reminderTimeMinutes).toBe(1110)
   await page
-    .getByRole('button', { name: 'Acquistato: Insalata fresca, Lunedì', exact: true })
+    .getByRole('checkbox', { name: 'Da acquistare: Insalata fresca, Lunedì', exact: true })
     .click()
   await expect(
-    page.getByRole('button', { name: 'Da acquistare: Insalata fresca, Lunedì', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+    page.getByRole('checkbox', { name: 'Acquistato: Insalata fresca, Lunedì', exact: true }),
+  ).toBeChecked()
   let roundtrip = await (await page.request.get('/api/workspace')).json()
   expect(roundtrip.snapshot.items.find((i: { id: number }) => i.id === 800).isBought).toBe(false)
   expect(roundtrip.snapshot.days.map((d: { isBought: boolean }) => d.isBought)).toEqual([
@@ -194,11 +200,11 @@ test('real account, workspace edits, shopping, session persistence and responsiv
     false,
   ])
   await page
-    .getByRole('button', { name: 'Acquistato: Insalata fresca, Martedì', exact: true })
+    .getByRole('checkbox', { name: 'Da acquistare: Insalata fresca, Martedì', exact: true })
     .click()
   await expect(
-    page.getByRole('button', { name: 'Da acquistare: Insalata fresca, Martedì', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+    page.getByRole('checkbox', { name: 'Acquistato: Insalata fresca, Martedì', exact: true }),
+  ).toBeChecked()
   roundtrip = await (await page.request.get('/api/workspace')).json()
   expect(roundtrip.snapshot.days.every((d: { isBought: boolean }) => d.isBought)).toBe(true)
   expect(roundtrip.snapshot.courses).toEqual(native.courses)
@@ -239,7 +245,8 @@ test('real account, workspace edits, shopping, session persistence and responsiv
     animations: 'disabled',
   })
   await page.setViewportSize({ width: 1440, height: 1000 })
-  await page.getByRole('button', { name: 'Esci dall’account' }).click()
+  await page.getByRole('button', { name: /^Profilo:/ }).click()
+  await page.getByRole('menuitem', { name: 'Esci dall’account' }).click()
   await expect(page.getByRole('heading', { name: 'Bentornato.' })).toBeVisible()
   expect((await page.request.get('/api/web/auth/me')).status()).toBe(401)
 })

@@ -53,7 +53,7 @@ fun MealDetailScreen(
 	dayOfWeek: DayOfWeek,
 	onBack: () -> Unit,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val genericError = stringResource(R.string.account_generic_error)
 	val diets by vm.diets.collectAsState()
 	val mealRemindersEnabled by vm.mealRemindersEnabled.collectAsState()
 	val suggestions by vm.existingFoodNames.collectAsState()
@@ -136,7 +136,7 @@ fun MealDetailScreen(
         vm.saveMeal(updatedMeal, courses) { result ->
             saving = false
             if (result.isSuccess) onBack()
-            else saveError = result.exceptionOrNull()?.localizedMessage ?: context.getString(R.string.account_generic_error)
+            else saveError = result.exceptionOrNull()?.localizedMessage ?: genericError
         }
 	}
 

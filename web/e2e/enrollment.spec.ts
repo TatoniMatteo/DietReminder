@@ -15,7 +15,7 @@ test('verified administrator sees its welcome once and reviews an applicant with
     await admin.getByLabel('Email', { exact: true }).fill(process.env.E2E_ADMIN_EMAIL!)
     await admin.getByLabel('Password', { exact: true }).fill(process.env.E2E_ADMIN_PASSWORD!)
     await admin.getByRole('button', { name: 'Entra nel tuo spazio' }).click()
-    await expect(admin.getByRole('link', { name: 'Amministrazione', exact: true })).toBeVisible()
+    await expect(admin.locator('.app-shell')).toBeVisible()
     const session = await (await admin.request.get('/api/web/auth/me')).json()
     if (session.account.adminIntroductionPending) {
       await expect(admin.getByRole('dialog', { name: 'Benvenuto in Diet Reminder' })).toBeVisible()
@@ -24,7 +24,7 @@ test('verified administrator sees its welcome once and reviews an applicant with
       await admin.getByRole('button', { name: 'Ho capito, continua' }).click()
       await expect(admin.getByRole('dialog')).toHaveCount(0)
       await admin.reload()
-      await expect(admin.getByRole('link', { name: 'Amministrazione', exact: true })).toBeVisible()
+      await expect(admin.getByRole('button', { name: /^Profilo:/ })).toBeVisible()
       await expect(admin.getByRole('dialog')).toHaveCount(0)
       const secondSession = await admin.request.post('/api/auth/login', {
         headers: { Cookie: '' },
@@ -48,7 +48,8 @@ test('verified administrator sees its welcome once and reviews an applicant with
     expect((await page.request.get('/api/workspace')).status()).toBe(403)
     await verifyFromInbox(page, email)
     await expect(page.getByRole('link', { name: 'La settimana', exact: true })).toHaveCount(0)
-    await admin.getByRole('link', { name: 'Amministrazione', exact: true }).click()
+    await admin.getByRole('button', { name: /^Profilo:/ }).click()
+    await admin.getByRole('menuitem', { name: 'Amministrazione', exact: true }).click()
     await admin.getByRole('button', { name: 'Utenti', exact: true }).click()
     await selectOption(
       admin.getByLabel('Stato della richiesta', { exact: true }),
@@ -60,12 +61,16 @@ test('verified administrator sees its welcome once and reviews an applicant with
     await admin.getByLabel('Modificare il profilo').uncheck()
     await admin.getByLabel('Gestire i backup Google Drive').uncheck()
     await admin.getByRole('button', { name: 'Approva richiesta', exact: true }).click()
-    await expect(admin.getByRole('status')).toContainText('Decisione registrata')
+    await expect(
+      admin.getByRole('status').filter({ hasText: 'Decisione registrata' }),
+    ).toContainText('Decisione registrata')
     await page.getByRole('button', { name: 'Controlla stato' }).click()
     await expect(page.getByRole('link', { name: 'I miei piani' })).toBeVisible()
     await page.getByRole('link', { name: 'I miei piani' }).click()
     await expect(page.getByRole('button', { name: 'Nuovo piano' })).toBeDisabled()
-    await expect(page.getByRole('status')).toContainText('sola lettura')
+    await expect(page.getByRole('status').filter({ hasText: 'sola lettura' })).toContainText(
+      'sola lettura',
+    )
     const account = (await (await page.request.get('/api/web/auth/me')).json()).account
     expect(account.permissions).toEqual(['WORKSPACE_READ', 'SHOPPING_WRITE'])
     expect((await page.request.get('/api/backups/google')).status()).toBe(403)
@@ -104,6 +109,8 @@ test('rejected applicant sees its reason and cannot access the workspace', async
   expect(response.ok()).toBe(true)
   await page.getByRole('button', { name: 'Controlla stato' }).click()
   await expect(page.getByRole('heading', { name: 'Richiesta rifiutata' })).toBeVisible()
-  await expect(page.getByRole('status')).toContainText('Richiesta non riconosciuta')
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Richiesta non riconosciuta' }),
+  ).toContainText('Richiesta non riconosciuta')
   expect((await page.request.get('/api/workspace')).status()).toBe(403)
 })

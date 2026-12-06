@@ -3,7 +3,7 @@ import { completeEnrollment } from './helpers/enrollment'
 import { test, expect } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
 
-test('settings language, appearance, fixed footer and inline password change work with the server', async ({
+test('settings language, appearance, content footer and inline password change work with the server', async ({
   page,
 }, info) => {
   const email = `browser-e2e-${crypto.randomUUID()}@dietreminder.local`
@@ -47,9 +47,11 @@ test('settings language, appearance, fixed footer and inline password change wor
     { width: 393, height: 852 },
   ]) {
     await page.setViewportSize(viewport)
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await page.locator('main').evaluate((element) => element.scrollTo(0, element.scrollHeight))
     const bounds = await page.locator('.page-footer').boundingBox()
-    expect(Math.abs(bounds!.y + bounds!.height - viewport.height)).toBeLessThan(2)
+    const main = await page.locator('main').boundingBox()
+    expect(bounds!.y).toBeGreaterThanOrEqual(main!.y)
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(main!.y + main!.height)
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
     ).toBeTruthy()

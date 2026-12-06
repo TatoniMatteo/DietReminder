@@ -25,14 +25,14 @@ test('two browser sessions detect stale meal edits and preserve the first saved 
     await login(second, user)
     for (const editor of [page, second]) {
       await monday(editor)
-      await editor.locator('summary').click()
+      await expect(editor.locator('details.meal-card').first()).toHaveAttribute('open', '')
       await editor.getByRole('button', { name: 'Modifica', exact: true }).click()
     }
     await page.getByLabel('Una nota per te').fill('Salvato dalla prima sessione')
-    await page.getByRole('button', { name: 'Salva pasto' }).click()
+    await page.getByRole('button', { name: /^(Crea pasto|Salva modifiche)$/ }).click()
     await expect(page.getByRole('region', { name: 'Editor pasto' })).toHaveCount(0)
     await second.getByLabel('Una nota per te').fill('Bozza della seconda sessione')
-    await second.getByRole('button', { name: 'Salva pasto' }).click()
+    await second.getByRole('button', { name: /^(Crea pasto|Salva modifiche)$/ }).click()
     await expect(
       second.getByRole('region', { name: 'Editor pasto' }).getByRole('alert'),
     ).toContainText('I dati sono cambiati')
@@ -41,6 +41,10 @@ test('two browser sessions detect stale meal edits and preserve the first saved 
     )
     await expect(second.getByLabel('Una nota per te')).toHaveValue('Bozza della seconda sessione')
     await second.getByRole('button', { name: 'Torna alla settimana', exact: true }).click()
+    await second
+      .getByRole('dialog', { name: 'Uscire senza salvare?' })
+      .getByRole('button', { name: 'Esci senza salvare', exact: true })
+      .click()
     await second.getByRole('button', { name: 'Riprova', exact: true }).click()
     await expect(second.getByText('Salvato dalla prima sessione', { exact: true })).toBeVisible()
   } finally {
@@ -84,18 +88,18 @@ test('a connection loss does not save an optimistic edit and a real backend retr
 }) => {
   await seed(page)
   await monday(page)
-  await page.locator('summary').click()
+  await expect(page.locator('details.meal-card').first()).toHaveAttribute('open', '')
   await page.getByRole('button', { name: 'Modifica', exact: true }).click()
   await page.getByLabel('Una nota per te').fill('Salvato dopo riconnessione')
   await context.setOffline(true)
-  await page.getByRole('button', { name: 'Salva pasto', exact: true }).click()
+  await page.getByRole('button', { name: /^(Crea pasto|Salva modifiche)$/, exact: true }).click()
   await expect(page.getByRole('region', { name: 'Editor pasto' }).getByRole('alert')).toContainText(
     'Il server non è raggiungibile',
   )
   await expect(page.getByLabel('Una nota per te')).toHaveValue('Salvato dopo riconnessione')
   await context.setOffline(false)
   expect((await workspace(page.request)).snapshot.meals[0].description).toBe('Pranzo originale')
-  await page.getByRole('button', { name: 'Salva pasto', exact: true }).click()
+  await page.getByRole('button', { name: /^(Crea pasto|Salva modifiche)$/, exact: true }).click()
   await expect(page.getByRole('region', { name: 'Editor pasto' })).toHaveCount(0)
   await page.reload()
   expect((await workspace(page.request)).snapshot.meals[0].description).toBe(
@@ -136,7 +140,8 @@ test('logout revokes the browser session and a reload cannot reopen protected pa
   signedIn: page,
 }) => {
   await createPlan(page)
-  await page.getByRole('button', { name: 'Esci dall’account', exact: true }).click()
+  await page.getByRole('button', { name: /^Profilo:/ }).click()
+  await page.getByRole('menuitem', { name: 'Esci dall’account', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Bentornato.' })).toBeVisible()
   expect((await page.request.get('/api/workspace')).status()).toBe(401)
   expect((await page.request.get('/api/web/auth/me')).status()).toBe(401)

@@ -8,9 +8,11 @@ test('profile edits persist on the backend and survive logout and a new login', 
   await page.getByRole('link', { name: 'Impostazioni', exact: true }).click()
   await page.getByLabel('Come ti chiami?', { exact: true }).fill('Nome aggiornato dal browser')
   await page.getByRole('button', { name: 'Salva profilo', exact: true }).click()
-  await expect(page.getByRole('status')).toContainText('Profilo aggiornato')
+  await expect(page.getByRole('status').filter({ hasText: 'Profilo aggiornato' })).toContainText(
+    'Profilo aggiornato',
+  )
   await expect(page.locator('.sidebar-profile strong')).toHaveText('Nome aggiornato dal browser')
-  await expect(page.locator('.topbar .avatar')).toHaveText('N')
+  await expect(page.locator('.sidebar-profile .avatar')).toHaveText('N')
   const profile = await page.request.get('/api/user/profile')
   expect(profile.status()).toBe(200)
   expect((await profile.json()).username).toBe('Nome aggiornato dal browser')
@@ -18,7 +20,8 @@ test('profile edits persist on the backend and survive logout and a new login', 
   await expect(page.getByLabel('Come ti chiami?', { exact: true })).toHaveValue(
     'Nome aggiornato dal browser',
   )
-  await page.getByRole('button', { name: 'Esci dall’account' }).click()
+  await page.getByRole('button', { name: /^Profilo:/ }).click()
+  await page.getByRole('menuitem', { name: 'Esci dall’account' }).click()
   await page.getByLabel('Email', { exact: true }).fill(user.email)
   await page.getByLabel('Password', { exact: true }).fill(user.password)
   await page.getByRole('button', { name: 'Entra nel tuo spazio' }).click()

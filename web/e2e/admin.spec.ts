@@ -90,11 +90,17 @@ test('changing real user permissions disables writes in the UI and rejects direc
   await admin.getByLabel('Modificare il profilo').uncheck()
   await admin.getByLabel('Gestire i backup Google Drive').uncheck()
   await admin.getByRole('button', { name: 'Salva permessi', exact: true }).click()
-  await expect(admin.getByRole('status')).toContainText('Decisione registrata')
+  await expect(admin.getByRole('status').filter({ hasText: 'Decisione registrata' })).toContainText(
+    'Decisione registrata',
+  )
   await page.reload()
   await page.getByRole('link', { name: 'I miei piani', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Nuovo piano' })).toBeDisabled()
-  await page.getByRole('button', { name: 'Modifica Piano completo', exact: true }).click()
+  await page.getByRole('button', { name: 'Azioni per Piano completo', exact: true }).click()
+  await expect(
+    page.getByRole('menuitem', { name: 'Modifica il piano', exact: true }),
+  ).toBeDisabled()
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   const current = await workspace(page.request)
   const me = await session(page)
@@ -135,8 +141,8 @@ test('release metadata is code-owned and the administrator has no update editor'
   const policy = await response.json()
   expect(policy).toMatchObject({
     deprecatedVersionCode: 5,
-    latestVersionCode: 8,
-    latestVersionName: '2.1.0',
+    latestVersionCode: 9,
+    latestVersionName: '2.2.0',
   })
   expect([1, 2, 3, 4].every((code) => code < policy.deprecatedVersionCode)).toBe(true)
   const me = await session(admin)

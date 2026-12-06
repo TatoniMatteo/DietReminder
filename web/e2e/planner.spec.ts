@@ -1,3 +1,4 @@
+import { selectTime } from './helpers/time'
 import { selectOption } from './helpers/select'
 import { test, expect, createPlan, monday, seed, workspace } from './helpers/integration'
 import type { MealType } from '../src/lib/types'
@@ -28,11 +29,13 @@ test('plans can be renamed, switched, and deletion can be cancelled', async ({
     .filter({ has: page.getByRole('heading', { name: 'Secondo piano' }) })
   await card.getByRole('button', { name: 'Usa questo piano' }).click()
   await expect(card.getByRole('button', { name: 'In uso' })).toBeDisabled()
-  await page.getByRole('button', { name: 'Modifica Secondo piano', exact: true }).click()
+  await page.getByRole('button', { name: 'Azioni per Secondo piano', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Modifica il piano', exact: true }).click()
   await page.getByLabel('Nome del piano').fill('Piano rinominato')
   await page.getByRole('button', { name: 'Salva piano' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Rimuovi Piano rinominato', exact: true }).click()
+  await page.getByRole('button', { name: 'Azioni per Piano rinominato', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Rimuovi piano', exact: true }).click()
   await page.getByRole('button', { name: 'Annulla', exact: true }).click()
   await page.reload()
   const saved = (await workspace(page.request)).snapshot
@@ -62,18 +65,23 @@ for (const [type, title] of [
     await page.getByRole('button', { name: 'Aggiungi pasto', exact: true }).click()
     await selectOption(page.getByLabel('Pasto', { exact: true }), type)
     if (type === 'OTHER') await page.getByLabel('Nome del pasto', { exact: true }).fill(title)
-    await page.getByLabel('Orario', { exact: true }).fill('09:45')
+    await selectTime(page, 'Orario', '09:45')
     await page.getByLabel('Una nota per te').fill('Nota persistente')
     await page.getByLabel('Promemoria per questo pasto').uncheck()
-    await page.getByRole('button', { name: 'Aggiungi', exact: true }).click()
+    await page.getByRole('button', { name: 'Aggiungi portata', exact: true }).first().click()
+    await page
+      .getByRole('button', { name: 'Aggiungi ingrediente alla portata 1', exact: true })
+      .click()
     await page.getByLabel('Ingrediente 1', { exact: true }).fill('Latte')
     await page.getByLabel('Quantità 1', { exact: true }).fill('125.5')
     await selectOption(page.getByLabel('Unità 1', { exact: true }), 'MILLILITERS')
-    await page.getByRole('button', { name: 'Salva pasto', exact: true }).click()
+    await page.getByRole('button', { name: /^(Crea pasto|Salva modifiche)$/, exact: true }).click()
     await expect(page.getByRole('region', { name: 'Editor pasto' })).toHaveCount(0)
     await page.reload()
     await monday(page)
-    await page.locator('summary').filter({ hasText: title }).click()
+    await expect(
+      page.locator('details').filter({ has: page.locator('summary').filter({ hasText: title }) }),
+    ).toHaveAttribute('open', '')
     await expect(page.getByText('Latte', { exact: true })).toBeVisible()
     await expect(page.getByText('125.5 ml', { exact: true })).toBeVisible()
     const saved = (await workspace(page.request)).snapshot
@@ -94,9 +102,9 @@ test('meal edits remove a course and its ingredients without leaving orphan reco
 }) => {
   await seed(page)
   await monday(page)
-  await page.locator('summary').click()
+  await expect(page.locator('details.meal-card').first()).toHaveAttribute('open', '')
   await page.getByRole('button', { name: 'Modifica', exact: true }).click()
-  await page.getByRole('button', { name: 'Aggiungi portata', exact: true }).click()
+  await page.getByRole('button', { name: 'Aggiungi portata', exact: true }).first().click()
   await page.getByLabel('Nome della portata 2', { exact: true }).fill('Contorno')
   await page
     .getByRole('button', { name: 'Aggiungi ingrediente alla portata 2', exact: true })
@@ -104,7 +112,7 @@ test('meal edits remove a course and its ingredients without leaving orphan reco
   await page.getByLabel('Ingrediente 2', { exact: true }).fill('Carote')
   await page.getByRole('button', { name: 'Rimuovi portata 1', exact: true }).click()
   await page.getByLabel('Una nota per te').fill('Pranzo modificato')
-  await page.getByRole('button', { name: 'Salva pasto' }).click()
+  await page.getByRole('button', { name: /^(Crea pasto|Salva modifiche)$/ }).click()
   await expect(page.getByRole('region', { name: 'Editor pasto' })).toHaveCount(0)
   await page.reload()
   const saved = (await workspace(page.request)).snapshot
@@ -120,7 +128,7 @@ test('deleting a meal cascades courses and foods but preserves shopping', async 
 }) => {
   const original = await seed(page)
   await monday(page)
-  await page.locator('summary').click()
+  await expect(page.locator('details.meal-card').first()).toHaveAttribute('open', '')
   await page.getByRole('button', { name: 'Rimuovi', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Rimuovi pasto', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -138,7 +146,8 @@ test('deleting the active plan activates the remaining plan and unlinks its shop
 }) => {
   const original = await seed(page)
   await createPlan(page, 'Piano alternativo')
-  await page.getByRole('button', { name: 'Rimuovi Piano completo', exact: true }).click()
+  await page.getByRole('button', { name: 'Azioni per Piano completo', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Rimuovi piano', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Rimuovi piano', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.reload()
