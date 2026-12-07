@@ -8,9 +8,9 @@ retrofit = "3.0.0"
 retrofitSerialization = "1.0.0"
 okhttp = "5.5.1"
 #noinspection UnusedVersionCatalogEntry
-versionCode = "9"
+versionCode = "10"
 #noinspection UnusedVersionCatalogEntry
-versionName = "2.2.0"
+versionName = "2.3.0"
 #noinspection UnusedVersionCatalogEntry
 compileSdk = "37"
 #noinspection UnusedVersionCatalogEntry
