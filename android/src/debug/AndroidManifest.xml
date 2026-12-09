@@ -4,6 +4,7 @@
     <application
         android:usesCleartextTraffic="true"
         android:networkSecurityConfig="@xml/debug_network_security_config">
+        <activity android:name=".ui.NavigationTestActivity" android:exported="false" />
         <activity android:name=".ui.preview.MealEditorPreviewActivity" android:exported="true" android:label="Anteprima R6 · Solo sviluppo" />
     </application>
 </manifest>
