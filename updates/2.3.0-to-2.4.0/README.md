@@ -16,20 +16,31 @@ primo avvio dell’APK aggiornato. Conservare un backup PostgreSQL e, quando
 disponibile, una copia completa dei database Android prima dell’aggiornamento.
 La utility non contatta Google Drive e non converte JSON esportati o backup.
 
-## Backend Docker locale — un solo comando
+## Backend Docker locale — migrazione e riavvio controllato
 
 ```sh
 python3 updates/2.3.0-to-2.4.0/migrate-meal-window.py --backend-local
 ```
 
 Il comando usa il Docker Compose di questo progetto, richiede PostgreSQL già
-avviato e ferma il backend. Salva un backup completo in una nuova cartella privata
-`.codex/issues/45/migration-*/before.dump`, ne verifica la leggibilità, applica
-la conversione in transazione e riavvia il backend soltanto se era già avviato.
-Attende il suo healthcheck. Non ricostruisce immagini e non avvia servizi nuovi.
-Se backup o conversione falliscono, si ferma senza riavviare il backend e indica
-la cartella dei file diagnostici. Il backup resta disponibile anche dopo il successo.
-Gli altri client devono restare chiusi durante l’operazione.
+avviato e ferma Web e backend. Salva un backup completo in una nuova cartella privata
+`.codex/issues/45/migration-*/before.dump`, ne verifica la leggibilità e applica
+la conversione in transazione. **Web e backend restano fermi anche dopo il successo.**
+Non usare `docker compose start`: riavvierebbe i vecchi container, che potrebbero
+non essere compatibili con lo schema appena convertito.
+
+Dopo il messaggio di successo, dalla radice del checkout aggiornato alla versione
+compatibile, ricostruire le immagini e ricreare i container:
+
+```sh
+docker compose -f compose.yaml up -d --build --force-recreate --no-deps --wait backend web
+```
+
+Tenere chiusi i precedenti client Web/Android durante l’operazione. Al termine
+verificare accesso, caricamento della dieta e durata nelle impostazioni generali:
+l’healthcheck da solo non prova la compatibilità con i dati. Se backup o conversione
+falliscono, mantenere i servizi fermi e conservare la cartella diagnostica indicata.
+Il backup resta disponibile anche dopo il successo.
 
 ## Server Docker Compose
 

@@ -1,6 +1,7 @@
 """One-off migration for stopped backend/Android installations; never touches Drive.
 
-Use --backend-local for the complete local Docker Compose procedure,
+Use --backend-local to stop local Compose services, back up and migrate
+without restarting containers,
 --backend-sql to emit a transaction for psql (ON_ERROR_STOP=1), or
 --android PATH to convert an offline SQLite database in place, keeping a backup.
 Run before starting the new application. Old clients must remain stopped.
@@ -70,7 +71,7 @@ def migrate_backend_local():
     folder = Path(tempfile.mkdtemp(prefix='migration-', dir=parent))
     print('Migration files:', folder, flush=True)
     try:
-        subprocess.run(compose + ['stop', 'backend'], cwd=root, check=True)
+        subprocess.run(compose + ['stop', 'web', 'backend'], cwd=root, check=True)
         partial = folder / 'before.dump.partial'
         with partial.open('xb') as output:
             partial.chmod(0o600)
@@ -89,10 +90,10 @@ def migrate_backend_local():
         subprocess.run(compose + ['exec', '-T', 'postgres', 'sh', '-c',
             'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1'],
             cwd=root, input=BACKEND_SQL, text=True, check=True)
-        if 'backend' in running:
-            subprocess.run(compose + ['start', '--wait', '--wait-timeout', '120', 'backend'],
-                cwd=root, check=True)
-        print('Migration completed. Backup retained at:', backup, flush=True)
+        print('Migration completed. Backend and web remain stopped. Backup retained at:', backup, flush=True)
+        print('From the compatible updated checkout, rebuild and recreate the containers:', flush=True)
+        print('docker compose -f compose.yaml up -d --build --force-recreate --no-deps --wait backend web', flush=True)
+        print('Keep older web/Android clients closed; do not use docker compose start.', flush=True)
     except (subprocess.CalledProcessError, OSError):
         print('Migration interrupted; backend is not automatically restarted on failure.', flush=True)
         print('Keep the migration files for diagnosis:', folder, flush=True)
@@ -127,7 +128,7 @@ if __name__ == '__main__':
     group.add_argument('--android', type=Path)
     group.add_argument('--backend-sql', action='store_true')
     group.add_argument('--backend-local', action='store_true',
-        help='Stop local Compose backend, back up PostgreSQL, migrate and restart if previously running')
+        help='Stop local Compose web/backend, back up PostgreSQL and migrate; leave containers stopped for compatible recreation')
     args = parser.parse_args()
     if args.backend_local:
         migrate_backend_local()
