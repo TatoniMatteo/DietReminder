@@ -13,9 +13,13 @@ data class WorkspaceSnapshot(
     val lists: List<CloudShoppingList> = emptyList(),
     val items: List<CloudShoppingItem> = emptyList(),
     val days: List<CloudShoppingDay> = emptyList(),
-    val mealVisibilityWindowMinutes: Int = 90
+    val mealVisibilityWindowMinutes: Int = 90,
+    val collaborationVersion: Int = 0,
+    val sharedResourceIds: List<String> = emptyList()
 ) {
     fun requireValid() {
+        require(collaborationVersion in 0..1 && (sharedResourceIds.isEmpty() || collaborationVersion == 1)) { "Invalid collaboration version" }
+        require(sharedResourceIds.size <= 50_000 && sharedResourceIds.distinct().size == sharedResourceIds.size && sharedResourceIds.all { runCatching { java.util.UUID.fromString(it).toString() == it }.getOrDefault(false) }) { "Invalid shared references" }
         require(schemaVersion == 4) { "Unsupported workspace schema" }
         require(mealVisibilityWindowMinutes in 1..1440) { "Invalid meal visibility window" }
         require(diets.size + meals.size + courses.size + foods.size + lists.size + items.size + days.size <= 50_000) { "Too many records" }

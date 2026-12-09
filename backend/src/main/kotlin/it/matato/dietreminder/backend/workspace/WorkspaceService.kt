@@ -13,7 +13,7 @@ import java.security.MessageDigest
 import java.util.UUID
 
 @Service
-class WorkspaceService(private val accounts: AccountRepository, private val workspaces: WorkspaceRepository, private val commits: WorkspaceCommitRepository) {
+class WorkspaceService(private val accounts: AccountRepository, private val workspaces: WorkspaceRepository, private val commits: WorkspaceCommitRepository, private val shared: it.matato.dietreminder.backend.shared.SharedWorkspaceGuard) {
     @Transactional(readOnly = true)
     fun request(accountId: String, requestId: String): WorkspaceRequestStatus =
         commits.findByAccountIdAndRequestId(accountId, requestId)?.let {
@@ -23,8 +23,8 @@ class WorkspaceService(private val accounts: AccountRepository, private val work
     private val json = Json { encodeDefaults = true }
     @Transactional(readOnly = true)
     fun get(accountId: String): WorkspaceDto {
-        val row = workspaces.findById(accountId).orElse(null) ?: return WorkspaceDto(0, WorkspaceSnapshot())
-        return WorkspaceDto(row.revision, json.decodeFromString<WorkspaceSnapshot>(row.payload))
+        val row = workspaces.findById(accountId).orElse(null) ?: return WorkspaceDto(0, shared.project(accountId, WorkspaceSnapshot()))
+        return WorkspaceDto(row.revision, shared.project(accountId, json.decodeFromString<WorkspaceSnapshot>(row.payload)))
     }
     @Transactional
     fun put(accountId: String, request: WorkspacePutRequest): WorkspaceAck {
@@ -36,9 +36,15 @@ class WorkspaceService(private val accounts: AccountRepository, private val work
         if (payload.toByteArray().size > 8 * 1024 * 1024) throw ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "WORKSPACE_TOO_LARGE", "Workspace exceeds 8 MiB")
         // Lock the existing account row, including for the very first upload; no initialization race.
         val account = accounts.lockById(accountId) ?: throw ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Account not found")
+        shared.check(accountId, request.snapshot)
         val contentHash = MessageDigest.getInstance("SHA-256").digest(payload.toByteArray()).joinToString("") { "%02x".format(it) }
         commits.findByAccountIdAndRequestId(accountId, request.requestId)?.let {
-            if (it.contentHash != contentHash || request.baseVersion != it.revision - 1) throw ApiException(HttpStatus.CONFLICT, "REQUEST_ID_CONFLICT", "Request ID was already used for different data")
+            val sameSnapshot = it.contentHash == contentHash || runCatching {
+                val historical = json.decodeFromString<WorkspaceSnapshot>(it.payload)
+                historical.requireValid()
+                historical == request.snapshot
+            }.getOrDefault(false)
+            if (!sameSnapshot || request.baseVersion != it.revision - 1) throw ApiException(HttpStatus.CONFLICT, "REQUEST_ID_CONFLICT", "Request ID was already used for different data")
             return WorkspaceAck(it.revision, request.requestId)
         }
         val row = workspaces.findById(accountId).orElse(null)
@@ -54,6 +60,7 @@ class WorkspaceService(private val accounts: AccountRepository, private val work
             (dietsChanged && !access.permits(AccountPermission.DIETS_WRITE)) ||
             (shoppingChanged && !access.permits(AccountPermission.SHOPPING_WRITE)))
             throw ApiException(HttpStatus.FORBIDDEN, "PERMISSION_DENIED", "Your assigned permissions do not allow these changes")
+        shared.reconcilePrivate(accountId, request.snapshot)
         val revision = request.baseVersion + 1
         workspaces.save(WorkspaceEntity(accountId, revision, payload))
         commits.save(WorkspaceCommitEntity(UUID.randomUUID().toString(), accountId, request.requestId, revision, contentHash, payload))

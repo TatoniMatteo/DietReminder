@@ -14,6 +14,7 @@ object AccountAccess {
         if (!account.ready) return ApiErrorDto("ACCOUNT_NOT_READY", "Complete email verification and administrator approval")
         if (path.startsWith("/api/admin/")) return null // Role check remains in Spring Security.
         val required = when {
+            path.startsWith("/api/shared-resources") -> setOf(AccountPermission.WORKSPACE_READ)
             path == "/api/workspace" || path.startsWith("/api/workspace/requests/") -> setOf(AccountPermission.WORKSPACE_READ)
             path.startsWith("/api/user/sync") && method != "GET" -> setOf(AccountPermission.DIETS_WRITE, AccountPermission.SHOPPING_WRITE)
             path.startsWith("/api/user/sync") -> setOf(AccountPermission.WORKSPACE_READ)
