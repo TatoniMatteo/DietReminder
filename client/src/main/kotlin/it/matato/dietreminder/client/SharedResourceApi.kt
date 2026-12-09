@@ -15,4 +15,13 @@ interface SharedResourceApi {
     @POST("api/shared-resources/{id}/make-private") suspend fun makePrivate(@Path("id") id: String)
     @DELETE("api/shared-resources/{id}") suspend fun delete(@Path("id") id: String)
     @POST("api/shared-resources/{id}/operations") suspend fun operations(@Path("id") id: String, @Body request: SharedOperationsRequest): SharedOperationsAck
+    @POST("api/shared-resources/invitations") suspend fun invite(@Body request: SharedInvitationRequest): SharedInvitationDto
+    @GET("api/shared-resources/{id}/invitations") suspend fun invitations(@Path("id") id: String): List<SharedInvitationDto>
+    @POST("api/shared-resources/invitations/{id}/resend") suspend fun resend(@Path("id") id: String): SharedInvitationDto
+    @DELETE("api/shared-resources/invitations/{id}") suspend fun revokeInvitation(@Path("id") id: String)
+    @POST("api/shared-resources/invitations/preview") suspend fun preview(@Body request: SharedInvitationToken): SharedInvitationPreview
+    @POST("api/shared-resources/invitations/accept") suspend fun accept(@Body request: SharedInvitationAccept): SharedInvitationDto
+    @POST("api/shared-resources/invitations/reject") suspend fun reject(@Body request: SharedInvitationToken)
+    @GET("api/auth/deletion") suspend fun deletionSummary(): SharedAccountDeletionSummary
+    @POST("api/auth/deletion") suspend fun deleteAccount(@Body request: SharedAccountDeletionRequest)
 }

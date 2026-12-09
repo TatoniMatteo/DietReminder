@@ -61,7 +61,7 @@ class SharedResourceService internal constructor(internal val store: SharedStore
     @Transactional
     fun members(account: String, id: String): List<SharedMemberDto> {
         val (row, _) = access(account, id)
-        val owner = accounts.findById(row.owner).orElseThrow { IllegalStateException("Missing owner") }
+        val owner = accounts.findById(row.owner ?: missing()).orElseThrow { IllegalStateException("Missing owner") }
         return listOf(SharedMemberDto(owner.id, owner.username, SharedRole.OWNER)) + store.jdbc.query(
             "SELECT m.account_id,a.username,m.member_role FROM resource_members m JOIN accounts a ON a.id=m.account_id WHERE resource_id=? ORDER BY m.joined_at,m.account_id",
             { rs, _ -> SharedMemberDto(rs.getString(1), rs.getString(2), SharedRole.valueOf(rs.getString(3))) }, id)
@@ -251,7 +251,13 @@ class SharedResourceService internal constructor(internal val store: SharedStore
         val (row, role) = access(account, id, true)
         if (role != SharedRole.OWNER) forbidden()
         write(account, row, role)
-        makePrivate(account, id)
+        tombstone(row)
+    }
+    internal fun tombstone(row: SharedRow) {
+        val id = row.id
+        store.jdbc.update("DELETE FROM resource_members WHERE resource_id=?", id)
+        store.jdbc.update("UPDATE resource_invitations SET invitation_status='REVOKED',updated_at=? WHERE resource_id=? AND invitation_status='PENDING'", System.currentTimeMillis(), id)
+        store.jdbc.update("DELETE FROM shared_resource_links WHERE from_resource_id=? OR to_resource_id=?", id, id)
         row.revision += 1; row.aclRevision += 1; row.deletedAt = System.currentTimeMillis(); row.updatedAt = row.deletedAt!!
         store.jdbc.update("DELETE FROM resource_preferences WHERE resource_id=?", id)
         store.entities(id).forEach { it.deletedRevision = row.revision; store.update(id, it) }

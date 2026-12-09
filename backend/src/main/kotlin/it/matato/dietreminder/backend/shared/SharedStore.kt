@@ -8,7 +8,7 @@ import it.matato.dietreminder.backend.error.ApiException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Repository
 
-internal data class SharedRow(val id: String, val type: SharedResourceType, val owner: String, val sourceId: Long,
+internal data class SharedRow(val id: String, val type: SharedResourceType, val owner: String?, val sourceId: Long,
     val sourceUuid: String?, var revision: Long, var aclRevision: Long, val createdAt: Long, var updatedAt: Long,
     var promotedAt: Long?, var deletedAt: Long?)
 
