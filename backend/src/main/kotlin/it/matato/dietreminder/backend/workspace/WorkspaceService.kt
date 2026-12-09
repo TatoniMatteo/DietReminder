@@ -14,6 +14,12 @@ import java.util.UUID
 
 @Service
 class WorkspaceService(private val accounts: AccountRepository, private val workspaces: WorkspaceRepository, private val commits: WorkspaceCommitRepository) {
+    @Transactional(readOnly = true)
+    fun request(accountId: String, requestId: String): WorkspaceRequestStatus =
+        commits.findByAccountIdAndRequestId(accountId, requestId)?.let {
+            WorkspaceRequestStatus(WorkspaceAck(it.revision, requestId), it.contentHash, it.revision - 1)
+        } ?: WorkspaceRequestStatus()
+
     private val json = Json { encodeDefaults = true }
     @Transactional(readOnly = true)
     fun get(accountId: String): WorkspaceDto {

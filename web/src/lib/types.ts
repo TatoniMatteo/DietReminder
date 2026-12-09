@@ -53,7 +53,6 @@ export interface Diet {
   id: number
   uuid: string
   name: string
-  nextMealWindowMinutes: number
   isActive: boolean
   disabledNotificationDays: string
 }
@@ -118,6 +117,7 @@ export interface ShoppingDay {
   unit: Unit
 }
 export interface Snapshot {
+  mealVisibilityWindowMinutes: number
   schemaVersion: number
   diets: Diet[]
   meals: Meal[]

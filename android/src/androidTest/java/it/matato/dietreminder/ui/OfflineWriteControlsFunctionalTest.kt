@@ -269,7 +269,7 @@ class OfflineWriteControlsFunctionalTest {
 	fun dietRowConfigurationStillRemainsReadableOffline() {
 		showOffline {
 			DietsContent(
-				diets = listOf(Diet(id = 1, name = "Dieta", nextMealWindowMinutes = 60)),
+                diets = listOf(Diet(id = 1, name = "Dieta")),
 				onCreateClick = {},
 				onImportClick = {},
 				onActivate = {},

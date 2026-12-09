@@ -1,8 +1,8 @@
 {
-  "minSupportedVersionCode": 1,
-  "deprecatedVersionCode": 5,
-  "latestVersionCode": 10,
-  "latestVersionName": "2.3.0",
+  "minSupportedVersionCode": 11,
+  "deprecatedVersionCode": 11,
+  "latestVersionCode": 11,
+  "latestVersionName": "2.4.0",
   "minSupportedMajor": 1,
-  "updateUrl": "https://github.com/TatoniMatteo/DietReminder/releases/download/v2.3.0/DietReminder-v2.3.0.apk"
+  "updateUrl": "https://github.com/TatoniMatteo/DietReminder/releases/download/v2.4.0/DietReminder-v2.4.0.apk"
 }

@@ -50,7 +50,7 @@ class IngredientsScreenFunctionalTest {
 
 		var dietId = 0L
 		runBlocking {
-			dietId = fakeRepository.create("Dieta Test", 60)
+			dietId = fakeRepository.create("Dieta Test")
 			val meal = Meal(
 				dietId = dietId,
 				dayOfWeek = DayOfWeek.MONDAY,

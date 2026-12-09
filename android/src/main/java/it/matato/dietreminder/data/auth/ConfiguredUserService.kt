@@ -22,6 +22,7 @@ class ConfiguredUserService @Inject constructor(private val sessions: AccountSes
         return result
     }
 
+    override suspend fun workspaceRequest(id: String): WorkspaceRequestStatus = request { it.workspaceRequest(id) }
     override suspend fun enrollment(): EnrollmentDto = request { it.enrollment() }
     override suspend fun verifyEmail(request: VerifyEmailRequest): AccountDto = request { it.verifyEmail(request) }
     override suspend fun resendVerification() = request { it.resendVerification() }

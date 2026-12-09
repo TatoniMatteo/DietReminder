@@ -43,7 +43,7 @@ class MealDetailFunctionalTest {
 		var dietId = 0L
 
 		runBlocking {
-			dietId = fakeRepository.create("Dieta Test", 60)
+			dietId = fakeRepository.create("Dieta Test")
 		}
 
 		composeTestRule.setContent {
@@ -79,7 +79,7 @@ class MealDetailFunctionalTest {
 		var dietId = 0L
 
 		runBlocking {
-			dietId = fakeRepository.create("Dieta Test", 60)
+			dietId = fakeRepository.create("Dieta Test")
 		}
 
 		composeTestRule.setContent {

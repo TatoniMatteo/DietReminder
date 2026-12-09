@@ -139,6 +139,14 @@ class DietViewModel @Inject constructor(
 			emptyList(),
 		)
 
+    val mealVisibilityWindowMinutes = configRepository.observeConfig(ConfigKey.MEAL_VISIBILITY_WINDOW_MINUTES)
+        .map { it?.value?.toIntOrNull() ?: 90 }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 90)
+
+    fun setMealVisibilityWindow(minutes: Int) {
+        require(minutes in 1..1440)
+        launchWrite { configRepository.saveConfig(ConfigKey.MEAL_VISIBILITY_WINDOW_MINUTES, minutes.toString()) }
+    }
 	val defaultTimes = configRepository.defaultTimes.stateIn(
 		viewModelScope,
 		SharingStarted.WhileSubscribed(5000),
@@ -334,7 +342,7 @@ class DietViewModel @Inject constructor(
 			nextMeal(
 				meals.value,
 				LocalDateTime.now(),
-				it.nextMealWindowMinutes,
+				mealVisibilityWindowMinutes.value,
 			)
 		}
 	}
@@ -360,9 +368,9 @@ class DietViewModel @Inject constructor(
 		}
 	}
 
-	fun create(name: String, window: Int) {
+	fun create(name: String) {
 		launchWrite {
-			dietRepository.create(name, window)
+			dietRepository.create(name)
 		}
 	}
 

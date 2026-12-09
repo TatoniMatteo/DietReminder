@@ -5,13 +5,13 @@ import { Button, Switch } from '../ui'
 import type { Snapshot, Workspace } from '../../lib/types'
 
 const sample: Snapshot = {
-  schemaVersion: 3,
+  schemaVersion: 4,
+  mealVisibilityWindowMinutes: 90,
   diets: [
     {
       id: 10,
       uuid: 'local-preview',
       name: 'Anteprima locale',
-      nextMealWindowMinutes: 90,
       isActive: true,
       disabledNotificationDays: '',
     },

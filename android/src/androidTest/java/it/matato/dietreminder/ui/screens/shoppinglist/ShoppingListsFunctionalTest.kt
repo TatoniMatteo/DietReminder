@@ -107,7 +107,7 @@ class ShoppingListsFunctionalTest {
 		var dietId = 0L
 
 		runBlocking {
-			dietId = fakeRepository.create("Dieta Test", 60)
+			dietId = fakeRepository.create("Dieta Test")
 			fakeRepository.activate(dietId)
 			val meal = Meal(
 				dietId = dietId,

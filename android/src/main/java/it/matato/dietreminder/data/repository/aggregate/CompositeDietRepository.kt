@@ -29,7 +29,7 @@ class CompositeDietRepository(
 	override val active: Flow<Diet?> get() = dietRepository.active
 	override fun observeMeals(dietId: Long): Flow<List<MealWithDetails>> = dietRepository.observeMeals(dietId)
 	override suspend fun getMeals(dietId: Long): List<MealWithDetails> = dietRepository.getMeals(dietId)
-	override suspend fun create(name: String, window: Int): Long = dietRepository.create(name, window)
+	override suspend fun create(name: String): Long = dietRepository.create(name)
 	override suspend fun updateDiet(diet: Diet) = dietRepository.updateDiet(diet)
 	override suspend fun activate(id: Long) = dietRepository.activate(id)
 	override suspend fun delete(id: Long): Int = dietRepository.delete(id)

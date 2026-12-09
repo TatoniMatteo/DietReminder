@@ -301,9 +301,9 @@ class FakeDietRepository(
 		return _meals.value[dietId] ?: emptyList()
 	}
 
-	override suspend fun create(name: String, window: Int): Long {
+	override suspend fun create(name: String): Long {
 		val id = currentDietId++
-		val newDiet = Diet(id = id, name = name, nextMealWindowMinutes = window, isActive = _diets.value.isEmpty())
+		val newDiet = Diet(id = id, name = name, isActive = _diets.value.isEmpty())
 		_diets.value += newDiet
 		return id
 	}
@@ -416,7 +416,6 @@ class FakeDietRepository(
 		val export = DietExport(
 			uuid = diet.uuid,
 			name = diet.name,
-			nextMealWindowMinutes = diet.nextMealWindowMinutes,
 			disabledNotificationDays = diet.disabledNotificationDays,
 			meals = dietMeals.map { mealWithDetails ->
 				MealExport(
@@ -468,7 +467,7 @@ class FakeDietRepository(
 			delete(existing.id)
 		}
 
-		val newDietId = create(export.name, export.nextMealWindowMinutes)
+		val newDietId = create(export.name)
 		_diets.value = _diets.value.map {
 			if (it.id == newDietId) it.copy(
 				uuid = export.uuid ?: it.uuid,

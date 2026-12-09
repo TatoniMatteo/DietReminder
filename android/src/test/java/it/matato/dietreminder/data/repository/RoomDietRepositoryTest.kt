@@ -73,7 +73,7 @@ class RoomDietRepositoryTest {
 
 	@Test
 	fun testCreateDiet() = runBlocking {
-		val dietId = repository.create("Dieta Test", 60)
+		val dietId = repository.create("Dieta Test")
 		assertTrue(dietId > 0)
 
 		val activeDiet = repository.active.first()
@@ -84,7 +84,7 @@ class RoomDietRepositoryTest {
 
 	@Test
 	fun testSaveAndGetMeals() = runBlocking {
-		val dietId = repository.create("Dieta Test", 60)
+		val dietId = repository.create("Dieta Test")
 		val meal = Meal(
 			dietId = dietId,
 			dayOfWeek = DayOfWeek.MONDAY,
@@ -109,7 +109,7 @@ class RoomDietRepositoryTest {
 
 	@Test
 	fun offlineDelegatesReadRemoteDataAndKeepsLocalConfigWritable() = runBlocking {
-		repository.create("Cached diet", 75)
+		repository.create("Cached diet")
 		repository.createShoppingList("Cached shopping list")
 		repository.saveConfig(ConfigKey.THEME, "dark")
 		repository.saveDefaultTime(MealType.LUNCH, 780)
@@ -148,7 +148,7 @@ class RoomDietRepositoryTest {
 			name = "Blocked item",
 		)
 
-		assertOfflineWriteBlocked { offlineDietRepository.create("Blocked", 60) }
+		assertOfflineWriteBlocked { offlineDietRepository.create("Blocked") }
 		assertOfflineWriteBlocked { offlineDietRepository.updateDiet(cachedDiet.copy(name = "Changed")) }
 		assertOfflineWriteBlocked { offlineDietRepository.activate(cachedDiet.id) }
 		assertOfflineWriteBlocked { offlineDietRepository.delete(cachedDiet.id) }
@@ -189,7 +189,7 @@ class RoomDietRepositoryTest {
 
 	@Test
 	fun testDuplicateDiet() = runBlocking {
-		val dietId = repository.create("Originale", 30)
+		val dietId = repository.create("Originale")
 		val duplicateId = repository.duplicate(dietId)
 		assertTrue(duplicateId > 0)
 
@@ -199,8 +199,8 @@ class RoomDietRepositoryTest {
 
 	@Test
 	fun testActivateAndDeleteDiet() = runBlocking {
-		val id1 = repository.create("Dieta 1", 30)
-		val id2 = repository.create("Dieta 2", 30)
+		val id1 = repository.create("Dieta 1")
+		val id2 = repository.create("Dieta 2")
 
 		repository.activate(id2)
 		assertEquals(id2, repository.active.first()?.id)
@@ -239,7 +239,7 @@ class RoomDietRepositoryTest {
 
 	@Test
 	fun testResetDatabase() = runBlocking {
-		repository.create("Dieta", 30)
+		repository.create("Dieta")
 		repository.saveDefaultTime(MealType.LUNCH, 780)
 		repository.resetDatabase()
 

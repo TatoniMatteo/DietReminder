@@ -54,6 +54,7 @@ fun WeekScreen(
 	onEditMeal: ((MealWithDetails) -> Unit)? = null,
 ) {
 	val active by vm.active.collectAsState()
+    val mealWindow by vm.mealVisibilityWindowMinutes.collectAsState()
 	val meals by vm.meals.collectAsState()
 
 	val days = DayOfWeek.entries
@@ -94,7 +95,7 @@ fun WeekScreen(
 	WeekContent(
 		dietName = active?.name,
         now = now,
-        mealWindowMinutes = active?.nextMealWindowMinutes ?: 90,
+        mealWindowMinutes = mealWindow,
         onManageDiet = onOpenDiet?.let { open -> { open(active?.id) } },
         onEditMeal = onEditMeal,
 		meals = meals,

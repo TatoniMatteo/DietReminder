@@ -6,10 +6,9 @@ export function exportDiet(snapshot: Snapshot, dietId: number) {
   const diet = snapshot.diets.find((d) => d.id === dietId)
   if (!diet) throw new Error('Diet not found')
   return {
-    formatVersion: 2,
+    formatVersion: 3,
     uuid: diet.uuid,
     name: diet.name,
-    nextMealWindowMinutes: diet.nextMealWindowMinutes,
     disabledNotificationDays: diet.disabledNotificationDays,
     meals: snapshot.meals
       .filter((m) => m.dietId === dietId)

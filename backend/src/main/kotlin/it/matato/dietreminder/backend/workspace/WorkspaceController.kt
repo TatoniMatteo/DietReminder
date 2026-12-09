@@ -11,6 +11,10 @@ import org.springframework.web.bind.annotation.*
 @RestController
 @RequestMapping("/api/workspace")
 class WorkspaceController(private val service: WorkspaceService) {
+    @GetMapping("/requests/{id}")
+    @Operation(summary = "Inspect the outcome of an account workspace request without replaying it")
+    fun request(@AuthenticationPrincipal account: AccountDto, @PathVariable id: String): WorkspaceRequestStatus = service.request(account.userId, id)
+
     @GetMapping
     @Operation(summary = "Download the current workspace")
     fun get(@AuthenticationPrincipal account: AccountDto): WorkspaceDto = service.get(account.userId)

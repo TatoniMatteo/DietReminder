@@ -47,7 +47,7 @@ class WeekFunctionalTest {
         val viewModel = DietViewModel(context, fakeRepository)
 
         runBlocking {
-            val dietId = fakeRepository.create("Dieta Attiva", 60)
+            val dietId = fakeRepository.create("Dieta Attiva")
             val meal = Meal(
                 dietId = dietId,
                 dayOfWeek = DayOfWeek.MONDAY,

@@ -322,7 +322,7 @@ private fun DietPreviewCard(
             }
 
             Text(
-                text = "Finestra prossimo pasto: ${diet.nextMealWindowMinutes} min • ${diet.meals.size} pasti totali",
+                text = androidx.compose.ui.res.pluralStringResource(R.plurals.meals_count, diet.meals.size, diet.meals.size),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

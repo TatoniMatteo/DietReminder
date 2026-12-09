@@ -69,7 +69,7 @@ class DietViewModelTest {
             viewModel.writeBlockedEvents.first()
         }
 
-        viewModel.create("Offline diet", 60)
+        viewModel.create("Offline diet")
 
         assertTrue(viewModel.diets.value.isEmpty())
         blockedEvent.await()
@@ -81,12 +81,11 @@ class DietViewModelTest {
 
         assertTrue(viewModel.diets.value.isEmpty())
 
-        viewModel.create("Dieta Ipocalorica", 60)
+        viewModel.create("Dieta Ipocalorica")
         advanceUntilIdle()
 
         assertEquals(1, viewModel.diets.value.size)
         assertEquals("Dieta Ipocalorica", viewModel.diets.value[0].name)
-        assertEquals(60, viewModel.diets.value[0].nextMealWindowMinutes)
         assertTrue(viewModel.diets.value[0].isActive)
     }
 
@@ -95,8 +94,8 @@ class DietViewModelTest {
         backgroundScope.launch { viewModel.diets.collect {} }
         backgroundScope.launch { viewModel.active.collect {} }
 
-        viewModel.create("Dieta 1", 60)
-        viewModel.create("Dieta 2", 90)
+        viewModel.create("Dieta 1")
+        viewModel.create("Dieta 2")
         advanceUntilIdle()
 
         val diet1Id = viewModel.diets.value[0].id
@@ -114,7 +113,7 @@ class DietViewModelTest {
     fun deleteDiet_removesDietFromRepository() = runTest {
         backgroundScope.launch { viewModel.diets.collect {} }
 
-        viewModel.create("Dieta da Eliminare", 60)
+        viewModel.create("Dieta da Eliminare")
         advanceUntilIdle()
 
         assertEquals(1, viewModel.diets.value.size)
@@ -130,7 +129,7 @@ class DietViewModelTest {
     fun duplicateDiet_createsCopyOfDietAndMeals() = runTest {
         backgroundScope.launch { viewModel.diets.collect {} }
 
-        viewModel.create("Dieta Originale", 45)
+        viewModel.create("Dieta Originale")
         advanceUntilIdle()
 
         val originalId = viewModel.diets.value[0].id
@@ -163,7 +162,7 @@ class DietViewModelTest {
         backgroundScope.launch { viewModel.active.collect {} }
         backgroundScope.launch { viewModel.meals.collect {} }
 
-        viewModel.create("Dieta Test", 60)
+        viewModel.create("Dieta Test")
         advanceUntilIdle()
 
         val dietId = viewModel.diets.value[0].id
@@ -192,7 +191,7 @@ class DietViewModelTest {
     fun deleteMeal_removesMealFromDiet() = runTest {
         backgroundScope.launch { viewModel.diets.collect {} }
 
-        viewModel.create("Dieta Test", 60)
+        viewModel.create("Dieta Test")
         advanceUntilIdle()
 
         val dietId = viewModel.diets.value[0].id
@@ -271,7 +270,6 @@ class DietViewModelTest {
         val dietExport = DietExport(
             uuid = "unique-uuid-1",
             name = "Dieta Importata",
-            nextMealWindowMinutes = 60,
             meals = emptyList()
         )
         val json = codec.encode(dietExport)
@@ -290,7 +288,7 @@ class DietViewModelTest {
     fun getDietIngredients_returnsGroupedIngredients() = runTest {
         backgroundScope.launch { viewModel.diets.collect {} }
 
-        viewModel.create("Dieta Ingredienti", 60)
+        viewModel.create("Dieta Ingredienti")
         advanceUntilIdle()
 
         val dietId = viewModel.diets.value[0].id

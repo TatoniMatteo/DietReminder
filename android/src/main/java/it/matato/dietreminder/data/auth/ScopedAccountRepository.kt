@@ -32,7 +32,7 @@ class ScopedAccountRepository @javax.inject.Inject constructor(private val accou
 	override val active: Flow<Diet?> get() = accounts.changes.flatMapLatest { it.diets.active }
 	override fun observeMeals(dietId: Long): Flow<List<MealWithDetails>> = accounts.changes.flatMapLatest { it.diets.observeMeals(dietId) }
 	override suspend fun getMeals(dietId: Long): List<MealWithDetails> = accounts.current.diets.getMeals(dietId)
-	override suspend fun create(name: String, window: Int): Long = accounts.current.diets.create(name, window)
+	override suspend fun create(name: String): Long = accounts.current.diets.create(name)
 	override suspend fun updateDiet(diet: Diet) = accounts.current.diets.updateDiet(diet)
 	override suspend fun activate(id: Long) = accounts.current.diets.activate(id)
 	override suspend fun delete(id: Long): Int = accounts.current.diets.delete(id)

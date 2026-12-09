@@ -4,6 +4,7 @@ import it.matato.dietreminder.client.UserService
 import it.matato.dietreminder.common.model.*
 
 abstract class TestGoogleApi : UserService {
+    override suspend fun workspaceRequest(id: String): WorkspaceRequestStatus = error("Unexpected workspace outcome lookup")
     override suspend fun enrollment(): EnrollmentDto = error("Unexpected enrollment call")
     override suspend fun verifyEmail(request: VerifyEmailRequest): AccountDto = error("Unexpected verification call")
     override suspend fun resendVerification(): Unit = error("Unexpected verification call")

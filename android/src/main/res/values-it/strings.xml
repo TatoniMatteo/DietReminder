@@ -498,4 +498,9 @@
     <string name="meal_discard_message">Le modifiche non salvate andranno perse.</string>
     <string name="meal_discard_action">Esci senza salvare</string>
     <string name="meal_delete_confirmation">Eliminare questo pasto e i suoi ingredienti?</string>
+    <string name="general_settings">Impostazioni generali</string>
+    <string name="meal_visibility_window">Durata di visualizzazione del pasto</string>
+    <string name="meal_visibility_window_summary">Indica per quanto tempo un pasto rimane visualizzato dopo il suo orario programmato, prima di passare al successivo.</string>
+    <string name="meal_visibility_window_range">Inserisci un numero di minuti da 1 a 1440.</string>
+    <string name="minutes">Minuti</string>
 </resources>

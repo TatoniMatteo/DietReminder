@@ -15,7 +15,7 @@ export const illustrationNames = [
 export type IllustrationName = (typeof illustrationNames)[number]
 
 // These are trusted, bundled project assets; the original SVG files stay unchanged.
-const sources = import.meta.glob('../../../public/illustrations/*.svg', {
+const sources = import.meta.glob('../../illustrations/*.svg', {
   eager: true,
   query: '?raw',
   import: 'default',
@@ -37,7 +37,7 @@ const colors: Record<string, string> = {
 const artwork = Object.fromEntries(
   illustrationNames.map((name) => [
     name,
-    sources[`../../../public/illustrations/${name}.svg`].replace(
+    sources[`../../illustrations/${name}.svg`].replace(
       /#[\da-f]{6}/gi,
       (color) => colors[color.toUpperCase()] ?? color,
     ),

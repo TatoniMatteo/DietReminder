@@ -8,7 +8,6 @@ type JsonObject = Record<string, unknown>
 export interface ImportedDiet {
   uuid: string | null
   name: string
-  nextMealWindowMinutes: number
   disabledNotificationDays: string
   meals: {
     day: number
@@ -56,13 +55,12 @@ export function parseDietJson(raw: string): ImportedDiet {
     return invalid()
   }
   const d = object(parsed)
-  integer(d.formatVersion, 1, 1, 2)
+  integer(d.formatVersion, 3, 3, 3)
   const name = text(d.name).trim()
   if (!name) return invalid()
   const diet: ImportedDiet = {
     uuid: d.uuid == null ? null : text(d.uuid),
     name,
-    nextMealWindowMinutes: integer(d.nextMealWindowMinutes, 60, 1, 1440),
     disabledNotificationDays: text(d.disabledNotificationDays, ''),
     meals: array(d.meals).map((value) => {
       const m = object(value)
@@ -129,7 +127,6 @@ export function importDiet(snapshot: Snapshot, data: ImportedDiet, overwrite = f
         id: dietId,
         uuid: data.uuid || crypto.randomUUID(),
         name: data.name,
-        nextMealWindowMinutes: data.nextMealWindowMinutes,
         disabledNotificationDays: data.disabledNotificationDays,
         isActive: existing?.isActive ?? snapshot.diets.length === 0,
       },

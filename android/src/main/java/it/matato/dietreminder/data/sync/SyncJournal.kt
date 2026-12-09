@@ -11,6 +11,10 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import java.security.MessageDigest
 import java.util.UUID
 
 @Serializable
@@ -61,6 +65,38 @@ class SyncJournal(
         runCatching { onDirty() }
         return result
     }
+    suspend fun upgradeRequestId(): String? = database.configDao().getConfig(UPGRADE_KEY)?.let {
+        json.parseToJsonElement(it.value).jsonObject.getValue("pending").jsonObject
+            .getValue("request").jsonObject.getValue("requestId").jsonPrimitive.content
+    }
+
+    suspend fun reconcileUpgrade(remote: WorkspaceDto, status: WorkspaceRequestStatus) = database.withTransaction {
+        val archived = database.configDao().getConfig(UPGRADE_KEY) ?: return@withTransaction
+        val pending = json.parseToJsonElement(archived.value).jsonObject.getValue("pending").jsonObject
+        val generation = pending.getValue("generation").jsonPrimitive.long
+        val request = pending.getValue("request").jsonObject
+        val requestId = request.getValue("requestId").jsonPrimitive.content
+        val hash = MessageDigest.getInstance("SHA-256").digest(request.getValue("snapshot").toString().toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        val acknowledgement = status.acknowledgement?.takeIf {
+            status.contentHash == hash && status.baseVersion == request.getValue("baseVersion").jsonPrimitive.long
+        }
+        val state = state()
+        remote.snapshot.requireValid()
+        if (acknowledgement != null) {
+            check(acknowledgement.requestId == requestId && remote.version >= acknowledgement.version)
+        }
+        if (acknowledgement != null && generation == state.generation) {
+            cache.replace(remote.snapshot)
+            save(state.copy(baseVersion = remote.version, acknowledgedGeneration = state.generation,
+                pending = null, conflictVersion = null, error = null, lastSyncedAt = System.currentTimeMillis()))
+            database.configDao().deleteConfig(UPGRADE_KEY)
+        } else {
+            // Unknown outcome or subsequent local edits: retain both copies for explicit resolution.
+            save(state.copy(conflictVersion = remote.version, pending = null, error = "WORKSPACE_CONFLICT"))
+        }
+    }
+
     suspend fun prepare(): PendingWorkspace? = database.withTransaction {
         val state = state()
         if (state.conflictVersion != null) return@withTransaction null
@@ -87,6 +123,7 @@ class SyncJournal(
             return@withTransaction false
         }
         if (force || remote.version != state.baseVersion) cache.replace(remote.snapshot)
+        if (force) database.configDao().deleteConfig(UPGRADE_KEY)
         save(state.copy(baseVersion = remote.version, acknowledgedGeneration = state.generation, pending = null, conflictVersion = null, error = null, lastSyncedAt = System.currentTimeMillis()))
         true
     }
@@ -95,6 +132,7 @@ class SyncJournal(
         save(state.copy(pending = null, conflictVersion = version, error = "WORKSPACE_CONFLICT"))
     }
     suspend fun keepLocal(version: Long) = database.withTransaction {
+        database.configDao().deleteConfig(UPGRADE_KEY)
         val state = state()
         save(state.copy(baseVersion = version, pending = null, conflictVersion = null, generation = state.generation + 1, error = null))
     }
@@ -102,5 +140,8 @@ class SyncJournal(
         val state = state()
         save(state.copy(error = code, pending = if (discardPending) null else state.pending))
     }
-    companion object { const val KEY = "_cloud.workspace" }
+    companion object {
+        const val KEY = "_cloud.workspace"
+        const val UPGRADE_KEY = "_cloud.workspace.upgrade"
+    }
 }

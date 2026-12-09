@@ -2,7 +2,6 @@ package it.matato.dietreminder.data.export
 
 import it.matato.dietreminder.data.model.MealType
 import it.matato.dietreminder.data.model.QuantityUnit
-import java.io.File
 import java.time.DayOfWeek
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -17,7 +16,6 @@ class DietJsonCodecTest {
 		val originalExport = DietExport(
 			uuid = "test-uuid-123",
 			name = "Dieta Mediterranea",
-			nextMealWindowMinutes = 60,
 			meals = listOf(
 				MealExport(
 					day = DayOfWeek.MONDAY,
@@ -47,7 +45,6 @@ class DietJsonCodecTest {
 		val decoded = codec.decode(json)
 		assertEquals(originalExport.uuid, decoded.uuid)
 		assertEquals(originalExport.name, decoded.name)
-		assertEquals(originalExport.nextMealWindowMinutes, decoded.nextMealWindowMinutes)
 		assertEquals(1, decoded.meals.size)
 		assertEquals(DayOfWeek.MONDAY, decoded.meals[0].day)
 		assertEquals(MealType.BREAKFAST, decoded.meals[0].type)
@@ -57,17 +54,10 @@ class DietJsonCodecTest {
 		assertEquals("Primo", decoded.meals[0].courses[0].name)
 	}
 
-	@Test
-	fun decode_settembreOttobreFile_succeeds() {
-		val file = File("/home/matato/Scaricati/settembre_ottobre_2026.dr")
-		if (file.exists()) {
-			val json = file.readText()
-			val decoded = codec.decode(json)
-			assertEquals("Settembre/Ottobre 2026", decoded.name)
-			assertEquals("948537de-8878-4b3f-bce1-bf2b52bc1a4a", decoded.uuid)
-			assertEquals(35, decoded.meals.size)
-		}
-	}
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsOldFormat() {
+        codec.decode("""{"formatVersion":2,"name":"Old","meals":[]}""")
+    }
 
 	@Test
 	fun decode_handlesUnknownKeysGracefully() {
@@ -75,7 +65,7 @@ class DietJsonCodecTest {
             {
                 "uuid": "test-uuid-456",
                 "name": "Dieta Test",
-                "nextMealWindowMinutes": 90,
+                "formatVersion": 3,
                 "unknownField": "should be ignored",
                 "meals": []
             }
@@ -84,7 +74,6 @@ class DietJsonCodecTest {
 		val decoded = codec.decode(json)
 		assertEquals("test-uuid-456", decoded.uuid)
 		assertEquals("Dieta Test", decoded.name)
-		assertEquals(90, decoded.nextMealWindowMinutes)
 		assertEquals(0, decoded.meals.size)
 	}
 

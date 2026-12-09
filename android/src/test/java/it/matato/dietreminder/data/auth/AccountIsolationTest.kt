@@ -46,15 +46,15 @@ class AccountIsolationTest {
     @Test
     fun localAndCloudAccountsKeepSeparateDataAndOldOperationsStayBoundToTheirAccount() = runBlocking {
         val scoped = ScopedAccountRepository(AccountRepositories(context, sessions))
-        scoped.create("Local diet", 90)
+        scoped.create("Local diet")
         sessions.save(session("alice"))
         assertTrue(scoped.all.first().isEmpty())
-        scoped.create("Alice diet", 90)
+        scoped.create("Alice diet")
         val oldAliceRepository = scoped.snapshot()
         sessions.save(session("bob"))
         assertTrue(scoped.all.first().isEmpty())
-        scoped.create("Bob diet", 90)
-        assertTrue(runCatching { oldAliceRepository.create("Alice pending operation", 90) }.isFailure)
+        scoped.create("Bob diet")
+        assertTrue(runCatching { oldAliceRepository.create("Alice pending operation") }.isFailure)
         assertEquals(listOf("Bob diet"), scoped.all.first().map { it.name })
         sessions.enterCloud()
         assertTrue(scoped.all.first().isEmpty())
@@ -117,7 +117,7 @@ class AccountIsolationTest {
     fun changingServerClearsCredentialsAndIsolatesTheSameUserId() = runBlocking {
         val scoped = ScopedAccountRepository(AccountRepositories(context, sessions))
         sessions.save(session("alice"))
-        scoped.create("First server", 90)
+        scoped.create("First server")
         val firstScope = sessions.state.value.scope
         sessions.configureServer("https://other.example.com")
         assertNull(sessions.token())

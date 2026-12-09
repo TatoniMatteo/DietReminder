@@ -379,6 +379,12 @@ class BackendIntegrationTest {
         val ack = alice.putWorkspace(first)
         alice.putWorkspace(WorkspacePutRequest(1, "second", workspace("Changed")))
         assertEquals(ack, alice.putWorkspace(first))
+        assertEquals(ack, alice.workspaceRequest("first").acknowledgement)
+        assertEquals(0L, alice.workspaceRequest("first").baseVersion)
+        assertEquals(64, alice.workspaceRequest("first").contentHash!!.length)
+        assertNull(bob.workspaceRequest("first").acknowledgement)
+        assertNull(alice.workspaceRequest("missing").acknowledgement)
+        expectError(401, "UNAUTHENTICATED") { anon.workspaceRequest("first") }
         assertEquals(WorkspaceDto(2, workspace("Changed")), alice.getWorkspace())
         expectError(409, "REQUEST_ID_CONFLICT") { alice.putWorkspace(first.copy(snapshot = workspace("Forged replay"))) }
     }
@@ -406,7 +412,7 @@ class BackendIntegrationTest {
         alice.putWorkspace(WorkspacePutRequest(0, "valid", workspace()))
         for (invalid in listOf(
             workspace().copy(courses = emptyList()),
-            workspace().copy(schemaVersion = 4),
+            workspace().copy(schemaVersion = 5),
             workspace().copy(diets = workspace().diets + workspace().diets),
             workspace().copy(meals = listOf(CloudMeal(1, 1, 9, MealType.LUNCH, 720)))
         )) expectError(400, "INVALID_WORKSPACE") { alice.putWorkspace(WorkspacePutRequest(1, "invalid", invalid)) }
@@ -422,7 +428,7 @@ class BackendIntegrationTest {
         )
         alice.putWorkspace(WorkspacePutRequest(0, "shopping", snapshot))
         assertEquals(snapshot, alice.getWorkspace().snapshot)
-        expectError(409, "WORKSPACE_CLIENT_OUTDATED") { alice.putWorkspace(WorkspacePutRequest(1, "legacy", workspace().copy(schemaVersion = 1))) }
+        expectError(400, "INVALID_WORKSPACE") { alice.putWorkspace(WorkspacePutRequest(1, "legacy", workspace().copy(schemaVersion = 1))) }
         for (invalid in listOf(snapshot.copy(days = listOf(snapshot.days.first().copy(purchaseDayOfWeek = 8))), snapshot.copy(lists = listOf(snapshot.lists.first().copy(reminderTimeMinutes = 1440))), snapshot.copy(items = listOf(snapshot.items.first().copy(category = " "))))) {
             expectError(400, "INVALID_WORKSPACE") { alice.putWorkspace(WorkspacePutRequest(1, "invalid-shopping", invalid)) }
         }
@@ -524,9 +530,9 @@ class BackendIntegrationTest {
         val current = http("/api/app/version-policy")
         assertEquals(200, current.statusCode())
         val policy = tree(current.body())
-        assertEquals(5, policy.path("deprecatedVersionCode").asInt())
-        assertEquals(10, policy.path("latestVersionCode").asInt())
-        assertEquals("2.3.0", policy.path("latestVersionName").asText())
+        assertEquals(11, policy.path("deprecatedVersionCode").asInt())
+        assertEquals(11, policy.path("latestVersionCode").asInt())
+        assertEquals("2.4.0", policy.path("latestVersionName").asText())
         makeAdmin()
         assertEquals(401, http("/api/admin/version-policy", token = aliceSession.token).statusCode())
         assertEquals(401, http("/api/admin/version-policy", "PUT", "{}", aliceSession.token).statusCode())
@@ -601,7 +607,8 @@ class BackendIntegrationTest {
         for (field in listOf("diets", "meals", "courses", "foods", "lists", "items", "days")) {
             assertTrue(response.path("snapshot").path(field).isArray, "$field must be sent even when empty")
         }
-        assertEquals(3, response.path("snapshot").path("schemaVersion").asInt())
+        assertEquals(4, response.path("snapshot").path("schemaVersion").asInt())
+        assertEquals(90, response.path("snapshot").path("mealVisibilityWindowMinutes").asInt())
         val account = tree(http("/api/auth/me", token = aliceSession.token).body())
         assertEquals("USER", account.path("role").asText())
         assertTrue(account.has("googleLinked")); assertFalse(account.path("googleLinked").asBoolean())
@@ -908,6 +915,7 @@ class BackendIntegrationTest {
         assertEquals("Richiesta non riconosciuta", status.account.reviewReason)
         assertFalse(anon.login(LoginRequest("rejected@example.com", password)).account.ready)
         expectError(403, "ACCOUNT_NOT_READY") { api.getWorkspace() }
+        expectError(403, "ACCOUNT_NOT_READY") { api.workspaceRequest("missing") }
         assertEquals(409, reviewAccount(pending).statusCode())
         assertEquals(409, reviewAccount(bootstrapSession).statusCode())
     }

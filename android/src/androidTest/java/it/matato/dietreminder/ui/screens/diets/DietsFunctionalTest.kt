@@ -52,7 +52,7 @@ class DietsFunctionalTest {
 	@Test
 	fun testUserJourney_DuplicateDiet() {
 		val viewModel = setupViewModel()
-		viewModel.create("Dieta Base", 60)
+		viewModel.create("Dieta Base")
 
 		composeTestRule.setContent {
 			DietTheme {
@@ -72,7 +72,7 @@ class DietsFunctionalTest {
 	@Test
 	fun testUserJourney_DeleteDiet() {
 		val viewModel = setupViewModel()
-		viewModel.create("Dieta Temporanea", 45)
+		viewModel.create("Dieta Temporanea")
 
 		composeTestRule.setContent {
 			DietTheme {

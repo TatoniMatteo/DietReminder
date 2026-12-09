@@ -70,7 +70,7 @@ private fun SettingsBackupSectionPreview() {
 		Column(modifier = Modifier.padding(AppSpace.card)) {
 			SettingsBackupSection(
 				diets = listOf(
-					Diet(id = 1, name = "Summer Diet", nextMealWindowMinutes = 90, isActive = true),
+					Diet(id = 1, name = "Summer Diet", isActive = true),
 				),
 				onImport = {},
 				onExport = { _, _ -> },

@@ -9,7 +9,6 @@ describe('shared workspace graph', () => {
       uuid: `uuid-${id}`,
       name: `Plan ${id}`,
       isActive: id === 1,
-      nextMealWindowMinutes: 90,
       disabledNotificationDays: '',
     }))
     s.meals = [1, 2].map((id) => ({

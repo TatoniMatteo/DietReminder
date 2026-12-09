@@ -71,11 +71,8 @@ fun DietsListItem(
 				)
 			},
 			supportingContent = {
-                Text(
-                    text = listOfNotNull(
-                        stringResource(R.string.diet_active_badge).takeIf { diet.isActive },
-                        stringResource(R.string.window_minutes_value, diet.nextMealWindowMinutes),
-                    ).joinToString(" · "),
+                if (diet.isActive) Text(
+                    text = stringResource(R.string.diet_active_badge),
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)
 			},
@@ -153,7 +150,7 @@ fun DietsListItem(
 private fun DietsListItemPreview() {
 	DietTheme {
 		DietsListItem(
-			diet = Diet(id = 1, name = "Summer Diet", nextMealWindowMinutes = 90, isActive = true),
+			diet = Diet(id = 1, name = "Summer Diet", isActive = true),
 			onActivate = {},
 			onDuplicate = {},
 			onDelete = {},

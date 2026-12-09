@@ -33,7 +33,7 @@ class DietConfigFunctionalTest {
 		var dietId = 0L
 
 		runBlocking {
-			dietId = fakeRepository.create("Dieta Sportiva", 60)
+			dietId = fakeRepository.create("Dieta Sportiva")
 			val meal = Meal(
 				dietId = dietId,
 				dayOfWeek = DayOfWeek.MONDAY,

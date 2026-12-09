@@ -52,7 +52,6 @@ export function DietsPage({ navigate }: { navigate: (route: string) => void }) {
             uuid: crypto.randomUUID(),
             name,
             isActive: s.diets.length === 0,
-            nextMealWindowMinutes: 90,
             disabledNotificationDays: '',
           }
         : { ...(editing as Diet), name }
