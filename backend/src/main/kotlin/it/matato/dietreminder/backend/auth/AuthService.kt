@@ -96,6 +96,12 @@ class AuthService(
         tokens.deleteByAccountId(account.id)
     }
 
+    fun confirmPassword(account: AccountEntity, currentPassword: String) {
+        validate(currentPassword.length in 1..128, "Current password is required")
+        if (!passwords.matches(currentPassword, account.passwordHash))
+            throw ApiException(HttpStatus.BAD_REQUEST, "INVALID_CURRENT_PASSWORD", "Current password is incorrect")
+    }
+
     fun issue(account: AccountEntity): SessionDto {
         tokens.deleteByExpiresAtLessThan(System.currentTimeMillis())
         val token = newToken()
@@ -106,10 +112,13 @@ class AuthService(
 
     private fun newToken(): String = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32).also(random::nextBytes))
     private fun hash(token: String): String = MessageDigest.getInstance("SHA-256").digest(token.toByteArray()).joinToString("") { "%02x".format(it) }
-    private fun email(value: String): String {
-        val result = value.trim().lowercase(Locale.ROOT)
-        validate(result.length <= 254 && result.matches(Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")), "A valid email address is required")
-        return result
+    private fun email(value: String): String = normalizeEmail(value)
+    companion object {
+        fun normalizeEmail(value: String): String {
+            val result = value.trim().lowercase(Locale.ROOT)
+            validate(result.length <= 254 && result.matches(Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")), "A valid email address is required")
+            return result
+        }
     }
     private fun password(value: String) = validate(it.matato.dietreminder.common.model.PasswordRules.isValid(value), "Password must contain 12 to 128 characters, uppercase, lowercase and a special character")
 }

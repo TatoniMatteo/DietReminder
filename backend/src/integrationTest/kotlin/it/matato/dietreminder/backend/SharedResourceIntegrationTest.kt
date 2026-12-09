@@ -22,7 +22,7 @@ import retrofit2.HttpException
 import java.util.UUID
 
 @SpringBootTest(classes = [DietBackendApplication::class], webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = ["collaboration.api-enabled=true", "collaboration.promotion-enabled=true", "auth.attempt-limit=1000", "auth.notifications.poll-ms=3600000"])
+    properties = ["collaboration.api-enabled=true", "collaboration.promotion-enabled=true", "auth.attempt-limit=1000", "auth.notifications.poll-ms=3600000", "google.client-id=test-client"])
 @Import(PostgresTestConfiguration::class)
 class SharedResourceIntegrationTest {
     @LocalServerPort private var port: Int = 0
@@ -31,6 +31,9 @@ class SharedResourceIntegrationTest {
     @Autowired private lateinit var resources: SharedResourceService
     @Autowired private lateinit var operations: SharedOperationService
     @Autowired private lateinit var transaction: TransactionTemplate
+    @org.springframework.boot.test.mock.mockito.MockBean private lateinit var mail: org.springframework.mail.javamail.JavaMailSender
+    @org.springframework.boot.test.mock.mockito.MockBean(name = "googleJwtDecoder") private lateinit var googleJwt: org.springframework.security.oauth2.jwt.JwtDecoder
+    private val sent = java.util.concurrent.ConcurrentLinkedQueue<jakarta.mail.internet.MimeMessage>()
     private lateinit var a: SessionDto
     private lateinit var b: SessionDto
     private lateinit var c: SessionDto
@@ -54,6 +57,9 @@ class SharedResourceIntegrationTest {
         items = listOf(CloudShoppingItem(1, 1, "Rice", "150", isFresh = true), CloudShoppingItem(2, 1, "Oil", "20")),
         days = listOf(CloudShoppingDay(1, 1, 1, "80"), CloudShoppingDay(2, 1, 2, "70")))
     @BeforeEach fun prepare() = runBlocking<Unit> {
+        sent.clear()
+        org.mockito.Mockito.`when`(mail.createMimeMessage()).thenAnswer { jakarta.mail.internet.MimeMessage(jakarta.mail.Session.getInstance(java.util.Properties())) }
+        org.mockito.Mockito.doAnswer { invocation -> sent.add(invocation.getArgument(0)); null }.`when`(mail).send(org.mockito.ArgumentMatchers.any(jakarta.mail.internet.MimeMessage::class.java))
         jdbc.update("UPDATE account_administration_guard SET initialized=false,active_admin_count=0 WHERE id=1")
         jdbc.execute("TRUNCATE accounts CASCADE")
         val encoder = Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8()
@@ -289,5 +295,204 @@ class SharedResourceIntegrationTest {
         error(404) { shared(b).operations(id, request(1, update(oil.id, "amount" to JsonPrimitive("30")))) }
         shared(a).delete(id)
         error(404) { shared(c).get(id) }
+    }
+    private fun token(invite: SharedInvitationDto) = invite.link!!.substringAfter("#invitation=")
+    private suspend fun delivered(id: String) {
+        withTimeout(10_000) {
+            while (jdbc.queryForObject("SELECT delivery FROM resource_invitations WHERE id=?", String::class.java, id) == "QUEUED") delay(10)
+        }
+    }
+    @Test fun invitations() = runBlocking<Unit> {
+        val privateRef = SharedPrivateReference(SharedResourceType.DIET, 1)
+        error(401) { shared().invite(SharedInvitationRequest("anon", SharedInvitationType.LINK, privateReference = privateRef)) }
+        error(400) { shared(a).invite(SharedInvitationRequest("self", SharedInvitationType.EMAIL, privateReference = privateRef, recipientEmail = a.account.email)) }
+        // Unregistered recipient: only reserve the identity; mail is delivered after commit.
+        val pendingRequest = SharedInvitationRequest("pending", SharedInvitationType.EMAIL, privateReference = privateRef, recipientEmail = "  DAVE@EXAMPLE.TEST ")
+        val pending = shared(a).invite(pendingRequest)
+        delivered(pending.id)
+        assertEquals(SharedInvitationStatus.PENDING, pending.status)
+        assertEquals(snapshot(), user(a).getWorkspace().snapshot)
+        assertTrue(shared(a).list().isEmpty())
+        assertNull(shared(a).invite(pendingRequest).link)
+        val message = sent.single { it.allRecipients.any { address -> address.toString() == "dave@example.test" } }
+        fun plainText(part: jakarta.mail.Part): String {
+            val content = part.content
+            return if (content is jakarta.mail.Multipart) (0 until content.count).joinToString("\n") { plainText(content.getBodyPart(it)) }
+                else if (part.isMimeType("text/plain")) content.toString() else ""
+        }
+        val text = plainText(message)
+        val emailToken = Regex("#invitation=([A-Za-z0-9_-]{43})").find(text)!!.groupValues[1]
+        error(404) { shared(b).preview(SharedInvitationToken(emailToken)) }
+        val dave = user().register(RegisterRequest("dave@example.test", password, "Dave"))
+        error(403) { shared(dave).preview(SharedInvitationToken(emailToken)) }
+        jdbc.update("UPDATE accounts SET email_verified=true,enrollment_status='APPROVED' WHERE id=?", dave.account.userId)
+        assertEquals(SharedResourceType.DIET, shared(dave).preview(SharedInvitationToken(emailToken)).resourceType)
+        val accepted = shared(dave).accept(SharedInvitationAccept(emailToken, "accept-pending"))
+        assertTrue(accepted.accessGranted)
+        assertTrue(user(a).getWorkspace().snapshot.diets.isEmpty())
+        assertEquals(accepted.id, shared(dave).accept(SharedInvitationAccept(emailToken, "accept-pending")).id)
+        error(410) { shared(dave).accept(SharedInvitationAccept(emailToken, "another-accept")) }
+        val id = pending.resourceId
+        val automatic = shared(a).invite(SharedInvitationRequest("automatic", SharedInvitationType.EMAIL, resourceId = id, recipientEmail = b.account.email, role = SharedRole.VIEWER))
+        delivered(automatic.id)
+        assertEquals(SharedInvitationStatus.ACCEPTED, automatic.status)
+        assertEquals(SharedRole.VIEWER, shared(b).get(id).role)
+        error(403) { shared(b).invite(SharedInvitationRequest("viewer", SharedInvitationType.LINK, resourceId = id)) }
+        val linkRequest = SharedInvitationRequest("link", SharedInvitationType.LINK, resourceId = id)
+        val link = shared(a).invite(linkRequest)
+        assertEquals(43, token(link).length)
+        assertNull(shared(a).invite(linkRequest).link)
+        error(409) { shared(a).invite(linkRequest.copy(role = SharedRole.VIEWER)) }
+        assertTrue(shared(b).accept(SharedInvitationAccept(token(link), "member-does-not-consume")).accessGranted)
+        assertEquals(SharedRole.VIEWER, shared(b).get(id).role)
+        assertEquals(SharedInvitationStatus.PENDING, shared(a).invitations(id).single { it.id == link.id }.status)
+        val regenerated = shared(a).resend(link.id)
+        error(404) { shared(c).preview(SharedInvitationToken(token(link))) }
+        shared(b).reject(SharedInvitationToken(token(regenerated)))
+        assertEquals(SharedInvitationStatus.PENDING, shared(a).invitations(id).single { it.id == link.id }.status)
+        assertEquals(SharedRole.VIEWER, shared(b).get(id).role)
+        assertFalse(shared(c).preview(SharedInvitationToken(token(regenerated))).alreadyMember)
+
+        shared(a).revoke(id, dave.account.userId)
+        error(404) { shared(dave).accept(SharedInvitationAccept(emailToken, "accept-pending")) }
+        val concurrent = coroutineScope { listOf(
+            async { runCatching { shared(dave).accept(SharedInvitationAccept(token(regenerated), "first-consumer")) } },
+            async { runCatching { shared(c).accept(SharedInvitationAccept(token(regenerated), "new-member")) } }
+        ).awaitAll() }
+        assertEquals(1, concurrent.count { it.isSuccess })
+        assertEquals(404, (concurrent.single { it.isFailure }.exceptionOrNull() as HttpException).code())
+        val winner = if (concurrent[0].isSuccess) dave else c
+        assertEquals(SharedRole.EDITOR, shared(winner).get(id).role)
+        assertEquals(SharedInvitationStatus.ACCEPTED, shared(a).invitations(id).single { it.id == link.id }.status)
+        error(404) { shared(b).preview(SharedInvitationToken(token(regenerated))) }
+        val revoked = shared(a).invite(linkRequest.copy(requestId = "revoked"))
+        shared(a).revokeInvitation(revoked.id)
+        error(404) { shared(b).preview(SharedInvitationToken(token(revoked))) }
+        val expired = shared(a).invite(linkRequest.copy(requestId = "expired"))
+        jdbc.update("UPDATE resource_invitations SET expires_at=0 WHERE id=?", expired.id)
+        assertEquals(SharedInvitationStatus.EXPIRED, shared(a).invitations(id).single { it.id == expired.id }.status)
+        error(410) { shared(a).resend(expired.id) }
+        val eve = user().register(RegisterRequest("eve@example.test", password, "Eve"))
+        val rejected = shared(a).invite(SharedInvitationRequest("rejected", SharedInvitationType.EMAIL, resourceId = id, recipientEmail = "eve@example.test"))
+        delivered(rejected.id)
+        assertEquals(SharedInvitationStatus.PENDING, rejected.status)
+        error(409) { shared(a).invite(SharedInvitationRequest("duplicate", SharedInvitationType.EMAIL, resourceId = id, recipientEmail = "eve@example.test")) }
+        jdbc.update("UPDATE accounts SET email_verified=true,enrollment_status='APPROVED' WHERE id=?", eve.account.userId)
+        val eveMail = sent.single { it.allRecipients.any { address -> address.toString() == "eve@example.test" } }
+        val eveToken = Regex("#invitation=([A-Za-z0-9_-]{43})").find(plainText(eveMail))!!.groupValues[1]
+        shared(eve).reject(SharedInvitationToken(eveToken))
+        error(410) { shared(eve).accept(SharedInvitationAccept(eveToken, "rejected-accept")) }
+        assertEquals(SharedInvitationStatus.REJECTED, shared(a).invitations(id).single { it.id == rejected.id }.status)
+        jdbc.update("UPDATE accounts SET enabled=false WHERE id=?", eve.account.userId)
+        error(403) { shared(a).invite(SharedInvitationRequest("disabled", SharedInvitationType.EMAIL, resourceId = id, recipientEmail = eve.account.email)) }
+        error(401) { shared(eve).preview(SharedInvitationToken(eveToken)) }
+        jdbc.update("UPDATE accounts SET enabled=true WHERE id=?", eve.account.userId)
+        val newEveInvite = shared(a).invite(SharedInvitationRequest("after-rejection", SharedInvitationType.EMAIL, resourceId = id, recipientEmail = eve.account.email))
+        delivered(newEveInvite.id)
+        assertEquals(SharedInvitationStatus.ACCEPTED, newEveInvite.status)
+        // SMTP failure never rolls back an automatically granted membership.
+        org.mockito.Mockito.doThrow(org.springframework.mail.MailSendException("synthetic failure")).`when`(mail).send(org.mockito.ArgumentMatchers.any(jakarta.mail.internet.MimeMessage::class.java))
+        val listInvite = shared(a).invite(SharedInvitationRequest("mail-fails", SharedInvitationType.EMAIL,
+            privateReference = SharedPrivateReference(SharedResourceType.SHOPPING_LIST, 1), recipientEmail = c.account.email))
+        delivered(listInvite.id)
+        assertEquals("FAILED", jdbc.queryForObject("SELECT delivery FROM resource_invitations WHERE id=?", String::class.java, listInvite.id))
+        assertEquals(SharedRole.EDITOR, shared(c).get(listInvite.resourceId).role)
+        assertEquals(0L, jdbc.queryForObject("SELECT COUNT(*) FROM resource_invitations WHERE token_hash=?", Long::class.java, token(link))!!)
+    }
+
+    @Test fun invitationLifecycle() = runBlocking<Unit> {
+        val first = shared(a).invite(SharedInvitationRequest("editor", SharedInvitationType.EMAIL,
+            privateReference = SharedPrivateReference(SharedResourceType.DIET, 1), recipientEmail = b.account.email))
+        delivered(first.id)
+        val id = first.resourceId
+        val editorLink = shared(b).invite(SharedInvitationRequest("editor-link", SharedInvitationType.LINK, resourceId = id))
+        val ownerLink = shared(a).invite(SharedInvitationRequest("owner-link", SharedInvitationType.LINK, resourceId = id))
+        assertEquals(listOf(editorLink.id), shared(b).invitations(id).map { it.id })
+        error(404) { shared(b).resend(ownerLink.id) }
+        error(404) { shared(b).revokeInvitation(ownerLink.id) }
+        jdbc.update("UPDATE accounts SET enabled=false WHERE id=?", b.account.userId)
+        error(403) { shared(c).accept(SharedInvitationAccept(token(editorLink), "disabled-inviter")) }
+        error(404) { shared(c).get(id) }
+        assertEquals(SharedRole.OWNER, shared(a).get(id).role)
+        jdbc.update("UPDATE accounts SET enabled=true,permissions='WORKSPACE_READ,SHOPPING_WRITE' WHERE id=?", b.account.userId)
+        error(403) { shared(c).accept(SharedInvitationAccept(token(editorLink), "no-diet-permission")) }
+        error(404) { shared(c).get(id) }
+        jdbc.update("UPDATE accounts SET permissions='DIETS_WRITE,SHOPPING_WRITE' WHERE id=?", b.account.userId)
+        error(403) { shared(c).accept(SharedInvitationAccept(token(editorLink), "no-read-permission")) }
+        error(404) { shared(c).get(id) }
+        jdbc.update("UPDATE accounts SET permissions='WORKSPACE_READ,DIETS_WRITE,SHOPPING_WRITE,PROFILE_WRITE,BACKUP_MANAGE',email_verified=false,enrollment_status='PENDING_EMAIL' WHERE id=?", b.account.userId)
+        error(403) { shared(c).accept(SharedInvitationAccept(token(editorLink), "unready-inviter")) }
+        error(404) { shared(c).get(id) }
+        jdbc.update("UPDATE accounts SET email_verified=true,enrollment_status='APPROVED' WHERE id=?", b.account.userId)
+        shared(c).accept(SharedInvitationAccept(token(editorLink), "join"))
+        jdbc.update("UPDATE accounts SET enabled=false WHERE id=?", b.account.userId)
+        assertEquals(SharedRole.EDITOR, shared(c).get(id).role)
+        assertTrue(shared(c).accept(SharedInvitationAccept(token(editorLink), "join")).accessGranted)
+        jdbc.update("UPDATE accounts SET enabled=true WHERE id=?", b.account.userId)
+        val another = shared(b).invite(SharedInvitationRequest("editor-pending", SharedInvitationType.LINK, resourceId = id))
+        shared(a).member(id, b.account.userId, SharedMemberRequest(SharedRole.VIEWER))
+        assertEquals(SharedInvitationStatus.REVOKED, shared(a).invitations(id).single { it.id == another.id }.status)
+        assertEquals(SharedRole.EDITOR, shared(c).get(id).role) // Earlier access survives the inviter's demotion.
+        shared(a).revoke(id, c.account.userId)
+        error(404) { shared(c).get(id) }
+        shared(b).preferences(id, SharedPreferencesRequest(0, SharedPreferencesDto(active = true)))
+        shared(a).member(id, b.account.userId, SharedMemberRequest(SharedRole.EDITOR))
+        val leavingPending = shared(b).invite(SharedInvitationRequest("before-leave", SharedInvitationType.LINK, resourceId = id))
+        shared(b).leave(id)
+        assertEquals(SharedInvitationStatus.REVOKED, shared(a).invitations(id).single { it.id == leavingPending.id }.status)
+        assertEquals(0L, jdbc.queryForObject("SELECT COUNT(*) FROM resource_preferences WHERE resource_id=? AND account_id=?", Long::class.java, id, b.account.userId)!!)
+        assertEquals(SharedInvitationStatus.PENDING, shared(a).invitations(id).single { it.id == ownerLink.id }.status)
+        shared(c).accept(SharedInvitationAccept(token(ownerLink), "rejoin"))
+        val pending = shared(c).invite(SharedInvitationRequest("before-private", SharedInvitationType.LINK, resourceId = id))
+        val ownerPrefs = shared(a).preferences(id)
+        shared(a).makePrivate(id)
+        assertEquals(ownerPrefs, shared(a).preferences(id))
+        assertEquals(SharedInvitationStatus.REVOKED, shared(a).invitations(id).single { it.id == pending.id }.status)
+        error(404) { shared(c).get(id) }
+        // Bob owns a list shared with Alice and edits Alice's resource before deleting his account.
+        user(b).putWorkspace(WorkspacePutRequest(0, "bob-private", snapshot()))
+        val bobList = shared(b).invite(SharedInvitationRequest("bob-list", SharedInvitationType.EMAIL,
+            privateReference = SharedPrivateReference(SharedResourceType.SHOPPING_LIST, 1), recipientEmail = a.account.email))
+        delivered(bobList.id)
+        val rejoin = shared(a).invite(SharedInvitationRequest("bob-rejoin", SharedInvitationType.EMAIL, resourceId = id, recipientEmail = b.account.email))
+        delivered(rejoin.id)
+        val current = shared(b).get(id)
+        shared(b).operations(id, request(current.revision, update(id, "name" to JsonPrimitive("Bob's contribution"))))
+        val bobPending = shared(b).invite(SharedInvitationRequest("bob-pending", SharedInvitationType.LINK, resourceId = id))
+        val summary = shared(b).deletionSummary()
+        assertEquals(1, summary.diets); assertEquals(1, summary.shoppingLists)
+        error(409) { shared(b).deleteAccount(SharedAccountDeletionRequest(false, summary.confirmationVersion, currentPassword = password)) }
+        error(400) { shared(b).deleteAccount(SharedAccountDeletionRequest(true, summary.confirmationVersion, currentPassword = "wrong")) }
+        assertEquals(SharedRole.OWNER, shared(b).get(bobList.resourceId).role)
+        val bobWorkspace = user(b).getWorkspace()
+        user(b).putWorkspace(WorkspacePutRequest(bobWorkspace.version, "new-private-diet", bobWorkspace.snapshot.copy(
+            diets = bobWorkspace.snapshot.diets + CloudDiet(2, "bob-new-diet", "New diet"))))
+        val beforeNewResource = shared(b).deletionSummary()
+        shared(b).invite(SharedInvitationRequest("last-bob-diet", SharedInvitationType.LINK,
+            privateReference = SharedPrivateReference(SharedResourceType.DIET, 2)))
+        error(409) { shared(b).deleteAccount(SharedAccountDeletionRequest(true, beforeNewResource.confirmationVersion, currentPassword = password)) }
+        val confirmed = shared(b).deletionSummary()
+        shared(b).deleteAccount(SharedAccountDeletionRequest(true, confirmed.confirmationVersion, currentPassword = password))
+        error(401) { user(b).me() }
+        error(404) { shared(a).get(bobList.resourceId) }
+        assertEquals(JsonPrimitive("Bob's contribution"), shared(a).get(id).entities.single { it.id == id }.fields["name"])
+        assertEquals(1, shared(a).members(id).size)
+        error(404) { shared(c).preview(SharedInvitationToken(token(bobPending))) }
+        assertEquals(0L, jdbc.queryForObject("SELECT COUNT(*) FROM accounts WHERE id=?", Long::class.java, b.account.userId)!!)
+        assertNotNull(jdbc.queryForObject("SELECT deleted_at FROM shared_resources WHERE id=?", Long::class.java, bobList.resourceId))
+        assertEquals(2, user(a).getWorkspace().snapshot.items.size) // Other owners' private lists survive.
+        val adminSummary = shared(a).deletionSummary()
+        error(409) { shared(a).deleteAccount(SharedAccountDeletionRequest(true, adminSummary.confirmationVersion, currentPassword = password)) }
+        // Google-only accounts reuse the verified identity and one-time sign-in challenge.
+        jdbc.update("UPDATE accounts SET password_hash=NULL,google_subject='carol-subject' WHERE id=?", c.account.userId)
+        val challenge = user(c).googleChallenge()
+        val jwt = org.springframework.security.oauth2.jwt.Jwt.withTokenValue("delete-google")
+            .header("alg", "RS256").subject("carol-subject").issuer("https://accounts.google.com")
+            .audience(listOf("test-client")).expiresAt(java.time.Instant.now().plusSeconds(120))
+            .claim("email_verified", true).claim("email", c.account.email).claim("nonce", challenge.nonce).build()
+        org.mockito.Mockito.`when`(googleJwt.decode("delete-google")).thenReturn(jwt)
+        val carolSummary = shared(c).deletionSummary()
+        shared(c).deleteAccount(SharedAccountDeletionRequest(true, carolSummary.confirmationVersion, googleIdToken = "delete-google"))
+        error(401) { user(c).me() }
     }
 }

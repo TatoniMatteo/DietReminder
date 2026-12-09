@@ -29,7 +29,15 @@ test('password recovery reaches the local SMTP inbox and the code is single use'
   await page.getByRole('menuitem', { name: 'Esci dall’account' }).click()
   await page.getByRole('button', { name: 'Password dimenticata?' }).click()
   await page.getByLabel('Email', { exact: true }).fill(email)
-  await page.getByRole('button', { name: 'Invia il codice' }).click()
+  const [recovery] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/auth/forgot-password' &&
+        response.request().method() === 'POST',
+    ),
+    page.getByRole('button', { name: 'Invia il codice' }).press('Enter'),
+  ])
+  expect(recovery.status()).toBe(202)
   await expect(page.getByRole('heading', { name: 'Una nuova password.' })).toBeVisible()
   try {
     await expect

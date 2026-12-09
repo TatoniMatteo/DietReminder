@@ -79,3 +79,75 @@ Da radice del progetto:
 I due IT coprono promozione/rollback/ACL tra tre account e operazioni/conflitti/
 replay/cancellazioni su PostgreSQL isolato. Non rappresentano l'attivazione
 end-to-end dei client prevista dalle issue successive.
+
+## Inviti e ciclo di vita (#47)
+
+La migration V9 aggiunge il ledger delle richieste di invito/accettazione e lo
+stato di consegna. Consente di eliminare un account conservando le identità delle
+sue risorse cancellate come tombstone senza proprietario, senza trasferirle.
+Anche questi servizi restano dietro `collaboration.api-enabled=false`; la prima
+promozione richiede inoltre `collaboration.promotion-enabled=true`.
+
+`SharedResourceApi` espone creazione, elenco, reinvio, revoca, preview,
+accettazione e rifiuto degli inviti. OWNER ed EDITOR invitano EDITOR/VIEWER;
+l’editor gestisce soltanto i propri inviti. Un riferimento privato tipizzato
+viene riservato senza spostare i contenuti. La prima concessione di accesso
+promuove la copia privata corrente nella stessa transazione dell’accettazione.
+
+Gli inviti EMAIL a un account abilitato, verificato e approvato concedono accesso
+automaticamente; gli altri destinatari devono registrarsi/accedere, verificare
+l’email, completare l’approvazione e accettare esplicitamente. L’email viene
+normalizzata con la stessa funzione dell’autenticazione. Un account disabilitato
+non riceve accesso. I membri esistenti conservano il ruolo.
+
+Configurare `collaboration.invitation-url` con l’URL HTTPS dell’app quando il
+client #48 sarà disponibile (default non operativo `https://dietreminder.local/`).
+Il token viene trasportato nel fragment `#invitation=...`, non nella query né nel
+percorso. Il client dovrà rimuoverlo dall’URL dopo averlo acquisito e non inviarlo
+ad analytics/log. Preview/accept/reject ricevono il token nel body e richiedono
+una sessione verificata e pronta. La preview espone soltanto tipo, ruolo, stato
+e scadenza, senza contenuti. Inviti/email e operazioni sui token sono limitati
+per account e IP con il limiter auth esistente.
+
+I token casuali da 256 bit scadono dopo sette giorni, sono monouso e sono salvati
+soltanto come SHA-256. Un link in chiaro viene restituito soltanto alla creazione
+o al reinvio esplicito; il ledger dei retry non lo conserva. Reinvio invalida il
+token precedente e rinnova la scadenza. Un retry con lo stesso requestId non
+ricrea accessi; payload diverso produce 409. Un membro esistente non consuma il
+link con accept né con reject. Prima di accedere tramite un invito pendente, il
+creatore deve essere ancora abilitato, pronto e autorizzato alla lettura e alla
+scrittura del tipo di risorsa; i suoi account lock vengono acquisiti in ordine
+insieme a quelli del destinatario/proprietario prima del lock della risorsa. Dopo revoca non è possibile rientrare con un vecchio replay.
+Stati terminali richiedono un nuovo invito; 410 è riservato a chi può conoscere
+lo stato, gli altri ricevono 404.
+
+Le email usano il template esistente e un evento in memoria consegnato solo dopo
+commit: `QUEUED` diventa `SENT` o `FAILED`, consultabile nell’elenco inviti. Non
+sono persistiti token in chiaro in outbox. Un errore SMTP non annulla un accesso
+già concesso; la riconsegna richiede reinvio esplicito. Un arresto dopo commit
+può lasciare `QUEUED`: utilizzare il reinvio, che ruota il token. Il servizio non
+promette consegna esattamente una volta.
+
+Retrocessione/revoca/leave invalidano gli inviti pendenti del membro coinvolto,
+senza eliminare contributi o accessi già concessi ad altri. Rimuovere l’ultimo
+membro conserva gli altri inviti pendenti. Make-private revoca tutti i membri e
+gli inviti pendenti, mantenendo contenuti, identità e preferenze del proprietario.
+Delete mantiene i tombstone e rimuove accessi, preferenze e riferimenti; le liste
+indipendenti conservano gli ingredienti.
+
+Il futuro flusso di cancellazione account usa GET `/api/auth/deletion` per
+mostrare conteggi di diete/liste private e condivise possedute, più una versione
+del riepilogo. POST sullo stesso endpoint richiede `confirmed=true`, quella
+versione e password corrente oppure un ID token Google verificato con challenge
+SIGN_IN monouso. Se risorse/revisioni cambiano, occorre rileggere il riepilogo.
+Elimina l’account e i dati personali, cancella per tutti le risorse possedute,
+rimuove membership/preferenze/inviti dell’account e conserva i contributi su
+risorse altrui. L’ultimo amministratore attivo resta protetto. L’endpoint è
+assente con il flag collaborativo predefinito: nessun nuovo flusso distruttivo è
+abilitato in produzione.
+
+Verifica mirata dei due round (PostgreSQL e mock SMTP/JWT esistenti):
+
+```sh
+./gradlew -PbackendOnly :common:compileKotlin :client:compileKotlin :backend:compileKotlin :backend:integrationTest --tests '*SharedResourceIntegrationTest.invitations' --tests '*SharedResourceIntegrationTest.invitationLifecycle' --console=plain
+```

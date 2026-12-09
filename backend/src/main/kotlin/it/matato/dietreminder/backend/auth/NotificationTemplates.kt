@@ -23,6 +23,7 @@ object NotificationTemplates {
         val code = if (kind in setOf("VERIFY_EMAIL", "PASSWORD_RESET"))
             Regex("(?m)^[A-Za-z0-9_-]{43}$").find(body)?.value else null
         val (badge, title, subtitle, action) = when {
+            kind == "SHARED_INVITATION" -> listOf("CONDIVISIONE · SHARING", "Una risorsa da condividere.", "A shared resource in Diet Reminder.", "Accedi all’app per gestire l’invito. / Sign in to manage the invitation.")
             kind == "VERIFY_EMAIL" -> listOf("VERIFICA EMAIL · EMAIL VERIFICATION", "Un passo verso il tuo spazio.", "Verify your email to get started.", "Inserisci il codice nella schermata di verifica dell’app. / Enter the code on the app’s email verification screen.")
             kind == "PASSWORD_RESET" -> listOf("SICUREZZA · SECURITY", "Riprendi il controllo del tuo account.", "Reset your password securely.", "Inserisci il codice nella schermata Recupera password. / Enter the code on the password recovery screen.")
             rejected -> listOf("ESITO RICHIESTA · APPLICATION UPDATE", "Un aggiornamento sulla tua richiesta.", "Your application has been reviewed.", "Per chiarimenti contatta l’amministratore. / Contact your administrator if you need help.")
