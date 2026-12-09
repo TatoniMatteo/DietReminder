@@ -140,9 +140,9 @@ test('release metadata is code-owned and the administrator has no update editor'
   expect(response.status()).toBe(200)
   const policy = await response.json()
   expect(policy).toMatchObject({
-    deprecatedVersionCode: 5,
-    latestVersionCode: 10,
-    latestVersionName: '2.3.0',
+    deprecatedVersionCode: 11,
+    latestVersionCode: 11,
+    latestVersionName: '2.4.0',
   })
   expect([1, 2, 3, 4].every((code) => code < policy.deprecatedVersionCode)).toBe(true)
   const me = await session(admin)
