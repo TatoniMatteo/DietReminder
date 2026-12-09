@@ -28,7 +28,7 @@ class SharedResourceService internal constructor(internal val store: SharedStore
         val dto = row.toAccountDto()
         if (!row.enabled || !dto.ready || !dto.permits(AccountPermission.WORKSPACE_READ) || !dto.permits(permission)) forbidden()
     }
-    internal fun access(account: String, id: String, lock: Boolean = false): Pair<SharedRow, SharedRole> {
+    internal fun access(account: String, id: String, lock: Boolean = true): Pair<SharedRow, SharedRole> {
         if (!enabled) missing()
         account(account)
         val row = store.resource(id, lock) ?: missing()
@@ -43,7 +43,7 @@ class SharedResourceService internal constructor(internal val store: SharedStore
     fun list(account: String): List<SharedResourceDto> {
         if (!enabled) missing()
         account(account)
-        return store.accessible(account).map { get(account, it) }
+        return store.accessible(account).sorted().map { get(account, it) }
     }
     @Transactional
     fun get(account: String, id: String): SharedResourceDto {
@@ -84,7 +84,7 @@ class SharedResourceService internal constructor(internal val store: SharedStore
         val now = System.currentTimeMillis()
         store.jdbc.update("INSERT INTO shared_resources(id,resource_type,owner_account_id,source_local_id,source_uuid,created_at,updated_at) VALUES (?,?,?,?,?,?,?)",
             id, type.name, account, localId, uuid, now, now)
-        store.save(id, SharedNode(id, SharedEntityType.valueOf(type.name), null, JsonObject(emptyMap()), emptyMap(), 0))
+        store.insert(id, SharedNode(id, SharedEntityType.valueOf(type.name), null, JsonObject(emptyMap()), emptyMap(), 0))
         store.jdbc.update("INSERT INTO resource_mappings(account_id,entity_type,local_id,resource_id,global_id) VALUES (?,?,?,?,?)", account, type.name, localId, id, id)
         return store.resource(id, true)!!
     }
@@ -110,7 +110,7 @@ class SharedResourceService internal constructor(internal val store: SharedStore
                 val normalized = SharedContent.normalize(kind, SharedContent.fromLegacy(kind, fields))
                 val node = SharedNode(id, kind, parent?.let { ids.getValue(it) }, normalized,
                     normalized.keys.flatMap { listOf(it, SharedContent.group(kind, it)) }.associateWith { 1L }, 1)
-                store.save(row.id, node)
+                if (parent == null) store.update(row.id, node) else store.insert(row.id, node)
                 if (parent != null) store.jdbc.update("INSERT INTO resource_mappings(account_id,entity_type,local_id,resource_id,global_id) VALUES (?,?,?,?,?)", owner, kind.name, local, row.id, id)
                 ids[kind to local] = id; nodes += node
                 return id
@@ -254,7 +254,7 @@ class SharedResourceService internal constructor(internal val store: SharedStore
         makePrivate(account, id)
         row.revision += 1; row.aclRevision += 1; row.deletedAt = System.currentTimeMillis(); row.updatedAt = row.deletedAt!!
         store.jdbc.update("DELETE FROM resource_preferences WHERE resource_id=?", id)
-        store.entities(id).forEach { it.deletedRevision = row.revision; store.save(id, it) }
+        store.entities(id).forEach { it.deletedRevision = row.revision; store.update(id, it) }
         store.save(row)
     }
 }

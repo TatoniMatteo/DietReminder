@@ -51,5 +51,23 @@ class BackendClientTest {
         BackendClient.create(base).changePassword(ChangePasswordRequest("Old password!","New password!"))
         assertTrue(body.contains("\"currentPassword\":\"Old password!\"")); assertTrue(body.contains("\"newPassword\":\"New password!\""))
     }
+    @Test fun sharedOperationsKeepTheSessionAndJsonContract() = runBlocking<Unit> {
+        var authorization: String? = null
+        var body = ""
+        response("/api/shared-resources/resource/operations", 200, """{"requestId":"operation","revision":2}""") {
+            authorization = it.requestHeaders.getFirst("Authorization")
+            body = it.requestBody.bufferedReader().readText()
+        }
+        val api = BackendClient.createShared(base, tokenProvider = { "shared-session" })
+        val fields = kotlinx.serialization.json.JsonObject(mapOf("name" to kotlinx.serialization.json.JsonPrimitive("Updated")))
+        val ack = api.operations("resource", SharedOperationsRequest("operation", 1,
+            listOf(SharedOperationDto(SharedOperationType.UPDATE_FIELDS, "entity", fields = fields))))
+        assertEquals("Bearer shared-session", authorization)
+        assertTrue(body.contains("\"fields\":{\"name\":\"Updated\"}"))
+        assertEquals(SharedOperationsAck("operation", 2), ack)
+        response("/api/shared-resources", 401, "{}")
+        assertThrows(HttpException::class.java) { runBlocking { BackendClient.createShared(base).list() } }
+        assertThrows(HttpException::class.java) { runBlocking { api.list() } }
+    }
     @Test fun requiresTrailingSlash() { assertThrows(IllegalArgumentException::class.java) { BackendClient.create(base.removeSuffix("/")) } }
 }

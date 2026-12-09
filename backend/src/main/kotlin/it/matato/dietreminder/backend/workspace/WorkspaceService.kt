@@ -39,7 +39,12 @@ class WorkspaceService(private val accounts: AccountRepository, private val work
         shared.check(accountId, request.snapshot)
         val contentHash = MessageDigest.getInstance("SHA-256").digest(payload.toByteArray()).joinToString("") { "%02x".format(it) }
         commits.findByAccountIdAndRequestId(accountId, request.requestId)?.let {
-            if (it.contentHash != contentHash || request.baseVersion != it.revision - 1) throw ApiException(HttpStatus.CONFLICT, "REQUEST_ID_CONFLICT", "Request ID was already used for different data")
+            val sameSnapshot = it.contentHash == contentHash || runCatching {
+                val historical = json.decodeFromString<WorkspaceSnapshot>(it.payload)
+                historical.requireValid()
+                historical == request.snapshot
+            }.getOrDefault(false)
+            if (!sameSnapshot || request.baseVersion != it.revision - 1) throw ApiException(HttpStatus.CONFLICT, "REQUEST_ID_CONFLICT", "Request ID was already used for different data")
             return WorkspaceAck(it.revision, request.requestId)
         }
         val row = workspaces.findById(accountId).orElse(null)

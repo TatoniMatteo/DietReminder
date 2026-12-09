@@ -8,6 +8,8 @@ import it.matato.dietreminder.client.UserService
 import it.matato.dietreminder.common.model.*
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -387,6 +389,21 @@ class BackendIntegrationTest {
         expectError(401, "UNAUTHENTICATED") { anon.workspaceRequest("first") }
         assertEquals(WorkspaceDto(2, workspace("Changed")), alice.getWorkspace())
         expectError(409, "REQUEST_ID_CONFLICT") { alice.putWorkspace(first.copy(snapshot = workspace("Forged replay"))) }
+        val historical = workspace("Confirmed before upgrade")
+        val codec = Json { encodeDefaults = true }
+        val legacyPayload = JsonObject(codec.encodeToJsonElement(WorkspaceSnapshot.serializer(), historical).jsonObject - setOf("collaborationVersion", "sharedResourceIds")).toString()
+        val legacyHash = java.security.MessageDigest.getInstance("SHA-256").digest(legacyPayload.toByteArray()).joinToString("") { "%02x".format(it) }
+        jdbc.update("UPDATE cloud_workspaces SET revision=3,payload=? WHERE account_id=?", legacyPayload, aliceSession.account.userId)
+        jdbc.update("INSERT INTO workspace_commits(id,account_id,request_id,revision,content_hash,payload) VALUES (?,?,?,3,?,?)",
+            java.util.UUID.randomUUID().toString(), aliceSession.account.userId, "legacy-lost-response", legacyHash, legacyPayload)
+        alice.putWorkspace(WorkspacePutRequest(3, "after-upgrade", workspace("Newer data")))
+        val beforeReplay = alice.getWorkspace()
+        val legacyRequest = WorkspacePutRequest(2, "legacy-lost-response", historical)
+        assertEquals(WorkspaceAck(3, legacyRequest.requestId), alice.putWorkspace(legacyRequest))
+        assertEquals(beforeReplay, alice.getWorkspace())
+        assertEquals(legacyHash, alice.workspaceRequest(legacyRequest.requestId).contentHash)
+        expectError(409, "REQUEST_ID_CONFLICT") { alice.putWorkspace(legacyRequest.copy(baseVersion = 3)) }
+        expectError(409, "REQUEST_ID_CONFLICT") { alice.putWorkspace(legacyRequest.copy(snapshot = workspace("Different historical payload"))) }
     }
     @Test
     fun `two concurrent devices cannot overwrite each other from the same base version`() = runBlocking {

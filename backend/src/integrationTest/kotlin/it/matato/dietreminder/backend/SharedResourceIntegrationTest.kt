@@ -2,6 +2,7 @@ package it.matato.dietreminder.backend
 
 import it.matato.dietreminder.backend.auth.*
 import it.matato.dietreminder.backend.shared.SharedResourceService
+import it.matato.dietreminder.backend.shared.SharedOperationService
 import it.matato.dietreminder.client.BackendClient
 import it.matato.dietreminder.client.UserService
 import it.matato.dietreminder.common.model.*
@@ -28,6 +29,7 @@ class SharedResourceIntegrationTest {
     @Autowired private lateinit var jdbc: JdbcTemplate
     @Autowired private lateinit var creation: AccountCreationService
     @Autowired private lateinit var resources: SharedResourceService
+    @Autowired private lateinit var operations: SharedOperationService
     @Autowired private lateinit var transaction: TransactionTemplate
     private lateinit var a: SessionDto
     private lateinit var b: SessionDto
@@ -196,7 +198,94 @@ class SharedResourceIntegrationTest {
         assertEquals(8, shared(b).operations(id, request(7, SharedOperationDto(SharedOperationType.DELETE_ENTITY, newItem))).revision)
         error(409) { shared(a).operations(id, create.copy(requestId = "recreate", baseRevision = 8)) }
         error(400) { shared(a).operations(id, request(8, update(UUID.randomUUID().toString(), "name" to JsonPrimitive("Other resource")))) }
-        shared(a).revoke(id, b.account.userId)
+        val secondWorkspace = user(c).getWorkspace()
+        user(c).putWorkspace(WorkspacePutRequest(secondWorkspace.version, "second-owner", snapshot().copy(
+            collaborationVersion = secondWorkspace.snapshot.collaborationVersion, sharedResourceIds = secondWorkspace.snapshot.sharedResourceIds)))
+        val otherId = resources.promote(c.account.userId, SharedResourceType.SHOPPING_LIST, 1, 1, a.account.userId, SharedRole.EDITOR)
+        val beforeFirst = shared(a).get(id)
+        val beforeOther = shared(c).get(otherId)
+        val collision = UUID.randomUUID().toString()
+        jdbc.execute("CREATE FUNCTION review_collision_gate() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_advisory_xact_lock(64646); RETURN NEW; END $$")
+        jdbc.execute("CREATE TRIGGER review_collision_gate BEFORE INSERT ON shared_entities FOR EACH ROW WHEN (NEW.id='$collision') EXECUTE FUNCTION review_collision_gate()")
+        val collisionResults = try {
+            jdbc.dataSource!!.connection.use { gate ->
+                gate.createStatement().use { it.execute("SELECT pg_advisory_lock(64646)") }
+                try {
+                    coroutineScope {
+                        val calls = listOf(
+                            async { runCatching { shared(b).operations(id, request(beforeFirst.revision,
+                                update(id, "name" to JsonPrimitive("First winner")),
+                                SharedOperationDto(SharedOperationType.CREATE_ENTITY, collision, SharedEntityType.ITEM, id, fields("name" to JsonPrimitive("First item"))), id = "collision-first")) } },
+                            async { runCatching { shared(a).operations(otherId, request(beforeOther.revision,
+                                update(otherId, "name" to JsonPrimitive("Other winner")),
+                                SharedOperationDto(SharedOperationType.CREATE_ENTITY, collision, SharedEntityType.ITEM, otherId, fields("name" to JsonPrimitive("Other item"))), id = "collision-other")) } }
+                        )
+                        try {
+                            withTimeout(20_000) {
+                                while (jdbc.queryForObject("SELECT COUNT(*) FROM pg_locks WHERE locktype='advisory' AND objid=64646 AND NOT granted", Long::class.java)!! < 2) {
+                                    assertTrue(calls.none { it.isCompleted }, "Both inserts must reach the database gate")
+                                    delay(10)
+                                }
+                            }
+                        } finally { gate.createStatement().use { it.execute("SELECT pg_advisory_unlock(64646)") } }
+                        calls.awaitAll()
+                    }
+                } finally { gate.createStatement().use { it.execute("SELECT pg_advisory_unlock_all()") } }
+            }
+        } finally {
+            jdbc.execute("DROP TRIGGER review_collision_gate ON shared_entities")
+            jdbc.execute("DROP FUNCTION review_collision_gate()")
+        }
+        assertEquals(1, collisionResults.count { it.isSuccess })
+        assertEquals(409, (collisionResults.single { it.isFailure }.exceptionOrNull() as HttpException).code())
+        val afterFirst = shared(a).get(id)
+        val afterOther = shared(c).get(otherId)
+        if (collisionResults[0].isSuccess) {
+            assertEquals(JsonPrimitive("First item"), afterFirst.entities.single { it.id == collision }.fields["name"])
+            assertEquals(beforeOther, afterOther)
+        } else {
+            assertEquals(JsonPrimitive("Other item"), afterOther.entities.single { it.id == collision }.fields["name"])
+            assertEquals(beforeFirst, afterFirst)
+        }
+        assertEquals(1L, jdbc.queryForObject("SELECT COUNT(*) FROM shared_entities WHERE id=?", Long::class.java, collision)!!)
+        val loser = if (collisionResults[0].isSuccess) "collision-other" else "collision-first"
+        assertEquals(0L, jdbc.queryForObject("SELECT COUNT(*) FROM resource_operations WHERE request_id=?", Long::class.java, loser)!!)
+
+        suspend fun <T> duringWrite(write: () -> Unit, read: suspend () -> T): T = coroutineScope {
+            val entered = CompletableDeferred<Int>()
+            val release = java.util.concurrent.CountDownLatch(1)
+            val writing = async(Dispatchers.IO) {
+                transaction.execute {
+                    write()
+                    entered.complete(jdbc.queryForObject("SELECT pg_backend_pid()", Int::class.java)!!)
+                    check(release.await(30, java.util.concurrent.TimeUnit.SECONDS)) { "Read did not reach the resource lock" }
+                }
+            }
+            try {
+                val writerPid = withTimeout(20_000) { entered.await() }
+                val reading = async { read() }
+                try {
+                    withTimeout(20_000) {
+                        while (jdbc.queryForObject("SELECT COUNT(*) FROM pg_stat_activity WHERE ? = ANY(pg_blocking_pids(pid))", Long::class.java, writerPid)!! == 0L) {
+                            assertFalse(reading.isCompleted, "Reader returned before the resource writer committed")
+                            delay(10)
+                        }
+                    }
+                } finally { release.countDown() }
+                writing.await()
+                reading.await()
+            } finally { release.countDown() }
+        }
+        val beforeRead = shared(a).get(id)
+        val consistent = duringWrite({
+            operations.apply(a.account.userId, id, request(beforeRead.revision, update(id, "name" to JsonPrimitive("Consistent read"))))
+        }, { shared(b).get(id) })
+        assertEquals(beforeRead.revision + 1, consistent.revision)
+        assertEquals(JsonPrimitive("Consistent read"), consistent.entities.single { it.id == id }.fields["name"])
+        val currentMembers = duringWrite({ resources.changeMember(a.account.userId, id, b.account.userId, SharedRole.VIEWER) }, { shared(b).members(id) })
+        assertEquals(SharedRole.VIEWER, currentMembers.single { it.accountId == b.account.userId }.role)
+        val revokedPreferences = duringWrite({ resources.changeMember(a.account.userId, id, b.account.userId, null) }, { runCatching { shared(b).preferences(id) } })
+        assertEquals(404, (revokedPreferences.exceptionOrNull() as HttpException).code())
         error(404) { shared(b).operations(id, request(1, update(oil.id, "amount" to JsonPrimitive("30")))) }
         shared(a).delete(id)
         error(404) { shared(c).get(id) }

@@ -37,6 +37,7 @@ class SharedOperationService internal constructor(private val resources: SharedR
             return json.decodeFromString(result)
         }
         val nodes = store.entities(id)
+        val existingIds = nodes.map { it.id }.toSet()
         val byId = nodes.associateBy { it.id }.toMutableMap()
         val nextRevision = row.revision + 1
         var changed = false
@@ -82,7 +83,7 @@ class SharedOperationService internal constructor(private val resources: SharedR
                         require(entityId != null && runCatching { UUID.fromString(entityId).toString() == entityId }.getOrDefault(false))
                         require(kind != null && SharedContent.parents[kind] != null && parent != null && parent.deletedRevision == null && parent.type == SharedContent.parents[kind])
                     }
-                    if (byId.containsKey(entityId) || store.jdbc.queryForObject("SELECT COUNT(*) FROM shared_entities WHERE id=?", Long::class.java, entityId)!! > 0) resources.conflict()
+                    if (byId.containsKey(entityId)) resources.conflict()
                     val fields = SharedContent.normalize(kind!!, operation.fields)
                     val node = SharedNode(entityId!!, kind, parent!!.id, fields,
                         fields.keys.flatMap { listOf(it, SharedContent.group(kind, it)) }.associateWith { nextRevision }, nextRevision)
@@ -121,7 +122,7 @@ class SharedOperationService internal constructor(private val resources: SharedR
         }
         SharedContent.validate(row.type, nodes)
         if (changed) {
-            nodes.forEach { store.save(id, it) }
+            nodes.forEach { if (it.id in existingIds) store.update(id, it) else store.insert(id, it) }
             val deletedMeals = nodes.filter { it.type == SharedEntityType.MEAL && it.deletedRevision == nextRevision }
             val affectedAccounts = deletedMeals.flatMap { meal ->
                 store.jdbc.query("SELECT account_id FROM personal_meal_preferences WHERE resource_id=? AND meal_id=?", { rs, _ -> rs.getString(1) }, id, meal.id)

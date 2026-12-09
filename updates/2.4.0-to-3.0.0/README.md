@@ -61,6 +61,12 @@ con una nuova base automaticamente. Eliminazioni mantengono tombstone; reset e
 stati acquistato sono espliciti e atomici. Nessuna coda di scritture offline,
 WS/SSE o nuova infrastruttura viene introdotta.
 
+Per il client Web della #48, il calcolo locale `max(id) + 1` non basta dopo una
+promozione o una cancellazione: gli ID locali riservati nei mapping e nei
+tombstone non devono essere riutilizzati, neppure dopo il reset della cache.
+L’allocazione dovrà tenere conto delle identità riservate dal server. Questa
+fondazione rifiuta il riuso; l’adeguamento del client appartiene alla #48.
+
 ## Verifica della preparazione
 
 Da radice del progetto:

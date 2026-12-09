@@ -3,6 +3,9 @@ package it.matato.dietreminder.backend.shared
 import it.matato.dietreminder.common.model.*
 import kotlinx.serialization.encodeToString
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.dao.DuplicateKeyException
+import it.matato.dietreminder.backend.error.ApiException
+import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Repository
 
 internal data class SharedRow(val id: String, val type: SharedResourceType, val owner: String, val sourceId: Long,
@@ -29,10 +32,19 @@ internal class SharedStore(val jdbc: JdbcTemplate) {
         jdbc.update("UPDATE shared_resources SET revision=?, acl_revision=?, updated_at=?, promoted_at=?, deleted_at=? WHERE id=?",
             row.revision, row.aclRevision, row.updatedAt, row.promotedAt, row.deletedAt, row.id)
     }
-    fun save(resourceId: String, node: SharedNode) {
-        jdbc.update("""INSERT INTO shared_entities(id,resource_id,entity_type,parent_id,fields,field_revisions,created_revision,deleted_revision)
-            VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET fields=excluded.fields,field_revisions=excluded.field_revisions,deleted_revision=excluded.deleted_revision""",
-            node.id, resourceId, node.type.name, node.parentId, json.encodeToString(node.fields), json.encodeToString(node.revisions), node.createdRevision, node.deletedRevision)
+    fun insert(resourceId: String, node: SharedNode) {
+        try {
+            jdbc.update("""INSERT INTO shared_entities(id,resource_id,entity_type,parent_id,fields,field_revisions,created_revision,deleted_revision)
+                VALUES (?,?,?,?,?,?,?,?)""", node.id, resourceId, node.type.name, node.parentId,
+                json.encodeToString(node.fields), json.encodeToString(node.revisions), node.createdRevision, node.deletedRevision)
+        } catch (_: DuplicateKeyException) {
+            throw ApiException(HttpStatus.CONFLICT, "SHARED_RESOURCE_CONFLICT", "Entity identity already exists")
+        }
+    }
+    fun update(resourceId: String, node: SharedNode) {
+        val changed = jdbc.update("UPDATE shared_entities SET fields=?,field_revisions=?,deleted_revision=? WHERE id=? AND resource_id=?",
+            json.encodeToString(node.fields), json.encodeToString(node.revisions), node.deletedRevision, node.id, resourceId)
+        if (changed != 1) throw ApiException(HttpStatus.CONFLICT, "SHARED_RESOURCE_CONFLICT", "Entity no longer belongs to this resource")
     }
     fun memberRole(id: String, account: String): SharedRole? = jdbc.query("SELECT member_role FROM resource_members WHERE resource_id=? AND account_id=?",
         { rs, _ -> SharedRole.valueOf(rs.getString(1)) }, id, account).firstOrNull()
