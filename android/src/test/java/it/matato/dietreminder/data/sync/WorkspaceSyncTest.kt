@@ -52,6 +52,26 @@ class WorkspaceSyncTest {
     private suspend fun state() = db.withTransaction { journal.state() }
     private suspend fun snapshot() = db.withTransaction { WorkspaceCache(db).read() }
 
+    @Test fun generalWindowSyncsAcrossDevices() = runBlocking {
+        val diets = RoomDietRepository(db, db.dietDao(), db.mealDao(), db.courseDao(), db.foodItemDao())
+        val config = RoomConfigRepository(db, db.configDao(), db.dietDao(), db.shoppingListDao())
+        val shopping = RoomShoppingListRepository(db, db.shoppingListDao(), db.dietDao(), db.mealDao())
+        val shared = CloudSharedRepository(diets, shopping, config, journal)
+        shared.create("First")
+        shared.saveConfig(ConfigKey.MEAL_VISIBILITY_WINDOW_MINUTES, "45")
+        shared.create("Second")
+        shared.activate(db.dietDao().getAllForSync().last().id)
+        shared.importJson("""{"formatVersion":3,"name":"Imported","meals":[]}""", false)
+        assertTrue(WorkspaceSync(journal, api).run())
+        assertEquals(45, api.remote.snapshot.mealVisibilityWindowMinutes)
+        val other = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Application>(), AppDatabase::class.java).build()
+        try {
+            assertTrue(WorkspaceSync(SyncJournal(other), api).run())
+            assertEquals("45", other.configDao().getConfig(ConfigKey.MEAL_VISIBILITY_WINDOW_MINUTES.name)?.value)
+            assertEquals(3, other.dietDao().getAllForSync().size)
+        } finally { other.close() }
+    }
+
     @Test fun pullingCompleteWorkspacePreservesRelationsAndDevicePreferences() = runBlocking {
         db.configDao().insertConfig(AppConfig(ConfigKey.THEME, "dark"))
         api.remote = WorkspaceDto(1, sample())
@@ -142,7 +162,7 @@ class WorkspaceSyncTest {
             RoomShoppingListRepository(db, db.shoppingListDao(), db.dietDao(), db.mealDao()),
             RoomConfigRepository(db, db.configDao(), db.dietDao(), db.shoppingListDao()), journal
         )
-        repository.create("Queued diet", 90)
+        repository.create("Queued diet")
         val listId = repository.createShoppingList("Queued shopping", null, emptyList())
         repository.addShoppingListItem(listId, "Rice", "100", QuantityUnit.GRAMS, true)
         assertTrue(state().dirty)

@@ -38,7 +38,7 @@ class CloudSharedRepository(
 	override val active: Flow<Diet?> get() = dietRepository.active
 	override fun observeMeals(dietId: Long): Flow<List<MealWithDetails>> = dietRepository.observeMeals(dietId)
 	override suspend fun getMeals(dietId: Long): List<MealWithDetails> = dietRepository.getMeals(dietId)
-	override suspend fun create(name: String, window: Int): Long = mutate(AccountPermission.DIETS_WRITE) { dietRepository.create(name, window) }
+	override suspend fun create(name: String): Long = mutate(AccountPermission.DIETS_WRITE) { dietRepository.create(name) }
 	override suspend fun updateDiet(diet: Diet) = mutate(AccountPermission.DIETS_WRITE) { dietRepository.updateDiet(diet) }
 	override suspend fun activate(id: Long) = mutate(AccountPermission.DIETS_WRITE) { dietRepository.activate(id) }
 	override suspend fun delete(id: Long): Int = mutate(AccountPermission.DIETS_WRITE) { dietRepository.delete(id) }
@@ -106,7 +106,8 @@ class CloudSharedRepository(
 
 	override fun observeConfig(key: ConfigKey): Flow<AppConfig?> = configRepository.observeConfig(key)
 	override suspend fun saveConfig(key: ConfigKey, value: String) =
-		configRepository.saveConfig(key, value)
+		if (key == ConfigKey.MEAL_VISIBILITY_WINDOW_MINUTES) mutate(AccountPermission.WORKSPACE_READ) { configRepository.saveConfig(key, value) }
+        else configRepository.saveConfig(key, value)
 
 	override suspend fun resetDatabase() = mutate(AccountPermission.DIETS_WRITE) {
         if (!permits(AccountPermission.SHOPPING_WRITE)) throw OfflineWriteException()

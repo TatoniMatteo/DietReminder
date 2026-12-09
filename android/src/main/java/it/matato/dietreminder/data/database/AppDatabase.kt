@@ -34,7 +34,7 @@ import it.matato.dietreminder.data.database.entity.ShoppingListItemDay
 		ShoppingListItem::class,
 		ShoppingListItemDay::class,
 	],
-	version = 11,
+	version = 12,
 	exportSchema = false
 )
 @TypeConverters(Converters::class)

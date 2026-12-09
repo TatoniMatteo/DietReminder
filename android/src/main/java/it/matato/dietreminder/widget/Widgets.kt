@@ -23,7 +23,7 @@ object Widgets {
                 merge(
                     repos.diets.active.flatMapLatest { diet -> if (diet == null) flowOf(Unit) else repos.diets.observeMeals(diet.id).map { Unit } },
                     repos.shopping.allShoppingLists.map { Unit },
-                    merge(*it.matato.dietreminder.data.database.entity.ConfigKey.entries.filter { it.name in setOf("THEME", "USE_DYNAMIC_COLORS", "SEED_COLOR", "LANGUAGE") }.map { repos.config.observeConfig(it).map { Unit } }.toTypedArray()),
+                    merge(*it.matato.dietreminder.data.database.entity.ConfigKey.entries.filter { it.name in setOf("THEME", "USE_DYNAMIC_COLORS", "SEED_COLOR", "LANGUAGE", "MEAL_VISIBILITY_WINDOW_MINUTES") }.map { repos.config.observeConfig(it).map { Unit } }.toTypedArray()),
                 )
             }.debounce(500).collect { runCatching { updateAll(app) }.onFailure { error -> AppLog.e("Widgets: refresh failed", error) } }
         }

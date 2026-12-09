@@ -16,6 +16,7 @@ import androidx.glance.text.*
 import androidx.glance.unit.ColorProvider
 import it.matato.dietreminder.DietApplication
 import it.matato.dietreminder.R
+import it.matato.dietreminder.data.database.entity.ConfigKey
 import it.matato.dietreminder.data.model.resId
 import java.time.LocalDateTime
 import kotlinx.coroutines.flow.first
@@ -40,8 +41,9 @@ class DietReminder : GlanceAppWidget() {
         val meals = diet?.let { repos.diets.getMeals(it.id) }.orEmpty()
         val prefs = getAppWidgetState<Preferences>(context, id)
         val selection = prefs[MealWidgetKeys.id]?.let { MealWidgetSelection(it, prefs[MealWidgetKeys.scope].orEmpty(), prefs[MealWidgetKeys.at] ?: 0L, prefs[MealWidgetKeys.date].orEmpty()) }
+        val window = app.accountRepositories.forScope(scope).config.observeConfig(ConfigKey.MEAL_VISIBILITY_WINDOW_MINUTES).first()?.value?.toIntOrNull() ?: 90
         val now = LocalDateTime.now()
-        val model = mealWidgetModel(meals, now, diet?.nextMealWindowMinutes ?: 0, scope, selection)
+        val model = mealWidgetModel(meals, now, window, scope, selection)
         val scheme = widgetScheme(context, app)
         provideContent {
             val current = scope == app.currentAccountScope()
@@ -108,11 +110,12 @@ class BrowseMealsAction : ActionCallback {
         val repo = app.accountRepositories.forScope(scope).diets
         val diet = repo.active.first()
         val meals = diet?.let { repo.getMeals(it.id) }.orEmpty()
+        val window = app.accountRepositories.forScope(scope).config.observeConfig(ConfigKey.MEAL_VISIBILITY_WINDOW_MINUTES).first()?.value?.toIntOrNull() ?: 90
         val now = LocalDateTime.now()
         updateAppWidgetState(context, glanceId) { prefs ->
             if (scope != app.currentAccountScope()) return@updateAppWidgetState
             val selection = prefs[MealWidgetKeys.id]?.let { MealWidgetSelection(it, prefs[MealWidgetKeys.scope].orEmpty(), prefs[MealWidgetKeys.at] ?: 0L, prefs[MealWidgetKeys.date].orEmpty()) }
-            val selected = mealWidgetModel(meals, now, diet?.nextMealWindowMinutes ?: 0, scope, selection).adjacent(direction)
+            val selected = mealWidgetModel(meals, now, window, scope, selection).adjacent(direction)
             if (direction == 0 || selected == null) prefs.clear() else {
                 prefs[MealWidgetKeys.id] = selected.meal.id
                 prefs[MealWidgetKeys.scope] = scope

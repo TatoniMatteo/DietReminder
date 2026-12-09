@@ -5,19 +5,20 @@ import kotlinx.serialization.Serializable
 /** One account's shared data. Device preferences and notification registries stay local. */
 @Serializable
 data class WorkspaceSnapshot(
-    val schemaVersion: Int = 3,
+    val schemaVersion: Int = 4,
     val diets: List<CloudDiet> = emptyList(),
     val meals: List<CloudMeal> = emptyList(),
     val courses: List<CloudCourse> = emptyList(),
     val foods: List<CloudFood> = emptyList(),
     val lists: List<CloudShoppingList> = emptyList(),
     val items: List<CloudShoppingItem> = emptyList(),
-    val days: List<CloudShoppingDay> = emptyList()
+    val days: List<CloudShoppingDay> = emptyList(),
+    val mealVisibilityWindowMinutes: Int = 90
 ) {
     fun requireValid() {
-        require(schemaVersion in 1..3) { "Unsupported workspace schema" }
+        require(schemaVersion == 4) { "Unsupported workspace schema" }
+        require(mealVisibilityWindowMinutes in 1..1440) { "Invalid meal visibility window" }
         require(diets.size + meals.size + courses.size + foods.size + lists.size + items.size + days.size <= 50_000) { "Too many records" }
-        if (schemaVersion == 1) require(lists.none { it.remindersEnabled || it.reminderTimeMinutes != 1080 } && items.none { it.category != null || it.purchaseDayOfWeek != null } && days.none { it.purchaseDayOfWeek != null }) { "Shopping planning requires schema version 2" }
         fun ids(values: List<Long>): Set<Long> {
             require(values.all { it in 1..1_000_000_000_000_000L } && values.distinct().size == values.size) { "Invalid or duplicate IDs" }
             return values.toSet()
@@ -35,14 +36,12 @@ data class WorkspaceSnapshot(
         require(diets.map { it.uuid }.distinct().size == diets.size && diets.count { it.isActive } <= 1) { "Invalid diets" }
         diets.forEach {
             text(it.uuid, 128, false); text(it.name, 500, false)
-            require(it.nextMealWindowMinutes in 0..10080) { "Invalid meal window" }
             require(it.disabledNotificationDays.isEmpty() || it.disabledNotificationDays.split(',').all { day -> day in dayNames }) { "Invalid notification days" }
         }
         meals.forEach {
             require(it.dietId in dietIds && it.dayOfWeek in 1..7 && it.timeMinutes in 0..1439) { "Invalid meal" }
             text(it.description, 10_000); it.customTypeLabel?.let { label -> text(label, 500) }
         }
-        if (schemaVersion < 3) require(courses.none { it.alternativeGroup != null || it.description.isNotEmpty() }) { "Meal alternatives require schema version 3" }
         courses.groupBy { it.mealId }.values.forEach { group ->
             requireValidAlternativeGroups(group.map { it.alternativeGroup })
         }
@@ -57,7 +56,7 @@ data class WorkspaceSnapshot(
     }
 }
 
-@Serializable data class CloudDiet(val id: Long, val uuid: String, val name: String, val nextMealWindowMinutes: Int = 90, val isActive: Boolean = false, val disabledNotificationDays: String = "")
+@Serializable data class CloudDiet(val id: Long, val uuid: String, val name: String, val isActive: Boolean = false, val disabledNotificationDays: String = "")
 @Serializable data class CloudMeal(val id: Long, val dietId: Long, val dayOfWeek: Int, val type: MealType, val timeMinutes: Int, val description: String = "", val customTypeLabel: String? = null, val isNotificationEnabled: Boolean = true)
 @Serializable data class CloudCourse(val id: Long, val mealId: Long, val name: String = "", val order: Int = 0, val alternativeGroup: String? = null, val description: String = "")
 @Serializable data class CloudFood(val id: Long, val courseId: Long, val name: String, val amount: String = "", val unit: QuantityUnit = QuantityUnit.GRAMS, val order: Int = 0)

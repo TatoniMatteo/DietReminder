@@ -1,6 +1,7 @@
 package it.matato.dietreminder.data.database.entity
 
 enum class ConfigKey {
+    MEAL_VISIBILITY_WINDOW_MINUTES,
 	MEAL_REMINDERS_ENABLED,
 
 	SHOPPING_REMINDER_TIME,

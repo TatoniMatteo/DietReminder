@@ -23,7 +23,7 @@ class DietViewModelTest {
 
 		assertTrue(repository.all.first().isEmpty())
 		withTimeout(5000) { viewModel.versionStatus.first { !it.isChecking } }
-		viewModel.create("Test Instrumented Diet", 60)
+		viewModel.create("Test Instrumented Diet")
 		val diets = withTimeout(5000) { repository.all.first { it.size == 1 } }
 		assertEquals(1, diets.size)
 		assertEquals("Test Instrumented Diet", diets[0].name)

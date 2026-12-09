@@ -11,7 +11,6 @@ data class Diet(
 	val id: Long = 0,
 	val uuid: String = UUID.randomUUID().toString(),
 	val name: String,
-	val nextMealWindowMinutes: Int = 90,
 	val isActive: Boolean = false,
 	val disabledNotificationDays: String = ""
 ) {

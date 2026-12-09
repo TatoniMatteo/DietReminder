@@ -422,7 +422,7 @@ class BackendIntegrationTest {
         )
         alice.putWorkspace(WorkspacePutRequest(0, "shopping", snapshot))
         assertEquals(snapshot, alice.getWorkspace().snapshot)
-        expectError(409, "WORKSPACE_CLIENT_OUTDATED") { alice.putWorkspace(WorkspacePutRequest(1, "legacy", workspace().copy(schemaVersion = 1))) }
+        expectError(400, "INVALID_WORKSPACE") { alice.putWorkspace(WorkspacePutRequest(1, "legacy", workspace().copy(schemaVersion = 1))) }
         for (invalid in listOf(snapshot.copy(days = listOf(snapshot.days.first().copy(purchaseDayOfWeek = 8))), snapshot.copy(lists = listOf(snapshot.lists.first().copy(reminderTimeMinutes = 1440))), snapshot.copy(items = listOf(snapshot.items.first().copy(category = " "))))) {
             expectError(400, "INVALID_WORKSPACE") { alice.putWorkspace(WorkspacePutRequest(1, "invalid-shopping", invalid)) }
         }

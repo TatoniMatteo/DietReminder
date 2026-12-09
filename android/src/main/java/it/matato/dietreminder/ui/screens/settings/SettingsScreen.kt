@@ -66,6 +66,8 @@ fun SettingsScreen(
 	val defaultTimes by vm.defaultTimes.collectAsState()
 	val mealRemindersEnabled by vm.mealRemindersEnabled.collectAsState()
     val shoppingReminderTime by vm.shoppingReminderTime.collectAsState()
+    val mealWindow by vm.mealVisibilityWindowMinutes.collectAsState()
+    var showMealWindow by remember { mutableStateOf(false) }
     var showShoppingTimePicker by remember { mutableStateOf(false) }
 
 	val scope = rememberCoroutineScope()
@@ -134,6 +136,7 @@ fun SettingsScreen(
     }
 
 	SettingsContent(
+        mealWindow = mealWindow, onMealWindowClick = { showMealWindow = true },
         page = page, onSelectPage = openPage, onBack = goBack, onShopping = onNavigateToShopping,
 		diets = diets,
 		isDeveloperMode = isDeveloperMode,
@@ -179,6 +182,10 @@ fun SettingsScreen(
 		snackBarHostState = snackBarHostState,
 		getFallbackTime = { vm.getDefaultFallback(it) },
 	)
+
+    if (showMealWindow) {
+        MealVisibilityDialog(mealWindow, onDismiss = { showMealWindow = false }, onSave = { vm.setMealVisibilityWindow(it); showMealWindow = false })
+    }
 
     if (showShoppingTimePicker) {
         TimePickerDialog(
@@ -254,6 +261,8 @@ fun SettingsContent(
     onSelectPage: (String) -> Unit = {},
     onBack: () -> Unit = {},
     onShopping: () -> Unit = {},
+    mealWindow: Int = 90,
+    onMealWindowClick: () -> Unit = {},
     shoppingReminderTime: Int = 1080,
     onShoppingReminderTimeClick: () -> Unit = {},
 ) {
@@ -272,6 +281,9 @@ fun SettingsContent(
             if (selected == null) {
                 item { SettingsHeader() }
                 item { SettingsAccountSummary { onSelectPage("account") } }
+                item { SettingsSection(stringResource(R.string.general_settings), it.matato.dietreminder.ui.icons.AppIcons.Rounded.Schedule) {
+                    SettingsListItem(stringResource(R.string.meal_visibility_window), stringResource(R.string.window_minutes_value, mealWindow), it.matato.dietreminder.ui.icons.AppIcons.Rounded.Schedule, onClick = onMealWindowClick)
+                } }
                 item { SettingsHub(isDeveloperMode) { key ->
                     if (key == SettingsPage.DEVELOPER.key) onNavigateToDeveloper() else onSelectPage(key)
                 } }

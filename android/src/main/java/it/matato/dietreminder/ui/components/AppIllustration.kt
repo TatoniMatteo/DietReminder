@@ -10,7 +10,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import it.matato.dietreminder.R
 
-/** Originals live in web/public/illustrations; Android uses vector paths only. */
+/** Originals live in web/src/illustrations; Android uses vector paths only. */
 enum class AppIllustration(@DrawableRes val resourceId: Int, val assetName: String) {
     AuthWelcome(R.drawable.illustration_auth_welcome, "auth-welcome"),
     EmptyWeek(R.drawable.illustration_empty_week, "empty-week"),

@@ -550,5 +550,9 @@
   "Giorno e pasto": "Day and meal",
   "Totale settimana": "Weekly total",
   "Ore": "Hours",
-  "Minuti": "Minutes"
+  "Minuti": "Minutes",
+  "Impostazioni generali": "General settings",
+  "Durata di visualizzazione del pasto": "Meal display duration",
+  "Indica per quanto tempo un pasto rimane visualizzato dopo il suo orario programmato, prima di passare al successivo.": "Choose how long a meal remains displayed after its scheduled time before moving to the next one.",
+  "Inserisci un numero di minuti da 1 a 1440.": "Enter a number of minutes from 1 to 1440."
 }

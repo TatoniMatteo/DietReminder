@@ -1,3 +1,4 @@
+import { MealVisibilitySettings } from './MealVisibilitySettings'
 import { permits } from '../../lib/access'
 import { t } from '../../lib/i18n'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -87,6 +88,7 @@ export function SettingsPage({
           {(
             [
               ['profile', t('Profilo')],
+              ['general', t('Impostazioni generali')],
               ['appearance', t('Aspetto')],
               ['security', t('Password e sicurezza')],
               ['shopping', t('Spesa e promemoria')],
@@ -136,6 +138,7 @@ export function SettingsPage({
               <Spinner />
             )}
           </section>
+          <MealVisibilitySettings />
           <AppearanceSettings />
           <PasswordSettings />
           <section className="settings-section" id="settings-shopping">

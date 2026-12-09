@@ -14,7 +14,6 @@ class DietJsonCodecTest {
 		val export = DietExport(
 			uuid = "123",
 			name = "Test Diet",
-			nextMealWindowMinutes = 60,
 			meals = emptyList()
 		)
 		val json = codec.encode(export)

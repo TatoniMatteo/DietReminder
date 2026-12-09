@@ -19,7 +19,7 @@ interface DietReadRepository {
 }
 
 interface DietWriteRepository {
-	suspend fun create(name: String, window: Int): Long
+	suspend fun create(name: String): Long
 	suspend fun updateDiet(diet: Diet)
 	suspend fun activate(id: Long)
 	suspend fun delete(id: Long): Int

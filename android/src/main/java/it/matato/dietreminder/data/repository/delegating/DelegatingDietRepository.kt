@@ -25,9 +25,9 @@ class DelegatingDietRepository(
 
 	override suspend fun getMeals(dietId: Long): List<MealWithDetails> = currentRepo.getMeals(dietId)
 
-	override suspend fun create(name: String, window: Int): Long {
+	override suspend fun create(name: String): Long {
 		requireOnlineWrites(isOfflineProvider)
-		return onlineRepository.create(name, window)
+		return onlineRepository.create(name)
 	}
 
 	override suspend fun updateDiet(diet: Diet) {

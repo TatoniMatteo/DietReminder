@@ -147,14 +147,14 @@ export { expect }
 
 export function sampleSnapshot(): Snapshot {
   return {
-    schemaVersion: 2,
+    schemaVersion: 4,
+    mealVisibilityWindowMinutes: 90,
     diets: [
       {
         id: 1,
         uuid: crypto.randomUUID(),
         name: 'Piano completo',
         isActive: true,
-        nextMealWindowMinutes: 90,
         disabledNotificationDays: '',
       },
     ],

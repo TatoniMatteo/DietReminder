@@ -28,6 +28,7 @@ class RoomConfigRepository(
     override fun observeConfig(key: ConfigKey): Flow<AppConfig?> = config.observeConfig(key)
 
     override suspend fun saveConfig(key: ConfigKey, value: String) {
+        if (key == ConfigKey.MEAL_VISIBILITY_WINDOW_MINUTES) require(value.toIntOrNull() in 1..1440)
         config.insertConfig(AppConfig(key = key, value = value))
     }
 

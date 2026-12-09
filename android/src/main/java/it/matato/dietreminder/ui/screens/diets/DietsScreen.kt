@@ -49,8 +49,8 @@ fun DietsScreen(
 	if (create) {
 		NewDietDialog(
 			onDismiss = { create = false },
-			onCreate = { name, window ->
-				vm.create(name, window)
+			onCreate = { name ->
+				vm.create(name)
 				create = false
 			},
 		)
@@ -111,8 +111,8 @@ private fun DietsContentPreview() {
 	DietTheme {
 		DietsContent(
 			diets = listOf(
-				Diet(id = 1, name = "Summer Diet", nextMealWindowMinutes = 90, isActive = true),
-				Diet(id = 2, name = "Winter Diet", nextMealWindowMinutes = 60, isActive = false),
+				Diet(id = 1, name = "Summer Diet", isActive = true),
+				Diet(id = 2, name = "Winter Diet", isActive = false),
 			),
 			onCreateClick = {},
 			onImportClick = {},

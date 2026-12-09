@@ -29,7 +29,7 @@ class MealAlternativesRepositoryTest {
         try {
             val repo = RoomDietRepository(db,db.dietDao(),db.mealDao(),db.courseDao(),db.foodItemDao())
             val codec = DietJsonCodec()
-            val data = DietExport(formatVersion=2,name="Piano",meals=listOf(MealExport(DayOfWeek.MONDAY,MealType.LUNCH,"12:00",courses=listOf(
+            val data = DietExport(formatVersion=3,name="Piano",meals=listOf(MealExport(DayOfWeek.MONDAY,MealType.LUNCH,"12:00",courses=listOf(
                 CourseExport("Riso",alternativeGroup="main",description="Bollire",items=listOf(FoodItemExport("Riso","80"))),
                 CourseExport("Pasta",alternativeGroup="main",items=listOf(FoodItemExport("Pasta","100"))),
                 CourseExport("Pane",items=listOf(FoodItemExport("Pane","50"))),
@@ -48,7 +48,7 @@ class MealAlternativesRepositoryTest {
             assertEquals(snapshot,WorkspaceCache(db).read())
             val duplicated = repo.duplicate(dietId)
             val export = codec.decode(repo.exportJson(duplicated))
-            assertEquals(2,export.formatVersion)
+            assertEquals(3,export.formatVersion)
             assertEquals("Bollire",export.meals.single().courses.first().description)
             assertEquals("main",export.meals.single().courses.first().alternativeGroup)
             val shopping = RoomShoppingListRepository(db,db.shoppingListDao(),db.dietDao(),db.mealDao())

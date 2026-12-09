@@ -41,11 +41,10 @@ class RoomDietRepository(
 	override suspend fun getMeals(dietId: Long): List<MealWithDetails> =
 		meals.getAllWithDetails(dietId)
 
-	override suspend fun create(name: String, window: Int): Long {
+	override suspend fun create(name: String): Long {
 		val count = diets.observeAll().first().size
 		val diet = Diet(
 			name = name,
-			nextMealWindowMinutes = window,
 			isActive = count == 0,
 		)
 		return diets.insert(diet)
@@ -121,7 +120,6 @@ class RoomDietRepository(
 		val newDietId = diets.insert(
 			Diet(
 				name = "${source.name} copia",
-				nextMealWindowMinutes = source.nextMealWindowMinutes,
 				disabledNotificationDays = source.disabledNotificationDays,
 				isActive = false,
 				uuid = UUID.randomUUID().toString(),
@@ -174,10 +172,9 @@ class RoomDietRepository(
 		val dietMeals = meals.getAllWithDetails(id)
 
 		val export = DietExport(
-            formatVersion = if (dietMeals.any { m -> m.courses.any { it.course.alternativeGroup != null || it.course.description.isNotBlank() } }) 2 else 1,
+            formatVersion = 3,
 			uuid = diet.uuid,
 			name = diet.name,
-			nextMealWindowMinutes = diet.nextMealWindowMinutes,
 			disabledNotificationDays = diet.disabledNotificationDays,
 			meals = dietMeals.map { mealDetails ->
 				MealExport(
@@ -231,7 +228,7 @@ class RoomDietRepository(
 			delete(existing.id)
 		}
 
-		val newDietId = create(export.name, export.nextMealWindowMinutes)
+		val newDietId = create(export.name)
 		val newDiet = diets.get(newDietId)
 		if (newDiet != null) {
 			diets.update(

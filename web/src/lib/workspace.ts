@@ -1,7 +1,8 @@
 import { t, localizedArray } from './i18n'
 import type { Snapshot, Unit, MealType } from './types'
 export const emptySnapshot = (): Snapshot => ({
-  schemaVersion: 3,
+  schemaVersion: 4,
+  mealVisibilityWindowMinutes: 90,
   diets: [],
   meals: [],
   courses: [],

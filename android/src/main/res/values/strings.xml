@@ -525,4 +525,9 @@
     <string name="meal_discard_message">Unsaved changes will be lost.</string>
     <string name="meal_discard_action">Discard changes</string>
     <string name="meal_delete_confirmation">Delete this meal and its ingredients?</string>
+    <string name="general_settings">General settings</string>
+    <string name="meal_visibility_window">Meal display duration</string>
+    <string name="meal_visibility_window_summary">Choose how long a meal remains displayed after its scheduled time before moving to the next one.</string>
+    <string name="meal_visibility_window_range">Enter a number of minutes from 1 to 1440.</string>
+    <string name="minutes">Minutes</string>
 </resources>

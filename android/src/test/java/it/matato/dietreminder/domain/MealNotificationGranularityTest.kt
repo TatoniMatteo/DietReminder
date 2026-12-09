@@ -52,7 +52,7 @@ class MealNotificationGranularityTest {
 
         backgroundScope.launch { viewModel.diets.collect {} }
 
-        val dietId = fakeRepository.create("Dieta Mediterranea", 60)
+        val dietId = fakeRepository.create("Dieta Mediterranea")
         advanceUntilIdle()
 
         viewModel.setDietDayNotificationEnabled(dietId, DayOfWeek.FRIDAY, false)
@@ -67,7 +67,7 @@ class MealNotificationGranularityTest {
     @Test
     fun meal_isNotificationEnabled_persistedCorrectly() = runBlocking {
         val fakeRepository = FakeDietRepository()
-        val dietId = fakeRepository.create("Dieta Proteica", 60)
+        val dietId = fakeRepository.create("Dieta Proteica")
 
         val mealWithNotification = Meal(
             dietId = dietId,
