@@ -114,7 +114,10 @@ soltanto come SHA-256. Un link in chiaro viene restituito soltanto alla creazion
 o al reinvio esplicito; il ledger dei retry non lo conserva. Reinvio invalida il
 token precedente e rinnova la scadenza. Un retry con lo stesso requestId non
 ricrea accessi; payload diverso produce 409. Un membro esistente non consuma il
-link con accept. Dopo revoca non è possibile rientrare con un vecchio replay.
+link con accept né con reject. Prima di accedere tramite un invito pendente, il
+creatore deve essere ancora abilitato, pronto e autorizzato alla lettura e alla
+scrittura del tipo di risorsa; i suoi account lock vengono acquisiti in ordine
+insieme a quelli del destinatario/proprietario prima del lock della risorsa. Dopo revoca non è possibile rientrare con un vecchio replay.
 Stati terminali richiedono un nuovo invito; 410 è riservato a chi può conoscere
 lo stato, gli altri ricevono 404.
 

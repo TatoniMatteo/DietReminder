@@ -348,6 +348,11 @@ class SharedResourceIntegrationTest {
         assertEquals(SharedInvitationStatus.PENDING, shared(a).invitations(id).single { it.id == link.id }.status)
         val regenerated = shared(a).resend(link.id)
         error(404) { shared(c).preview(SharedInvitationToken(token(link))) }
+        shared(b).reject(SharedInvitationToken(token(regenerated)))
+        assertEquals(SharedInvitationStatus.PENDING, shared(a).invitations(id).single { it.id == link.id }.status)
+        assertEquals(SharedRole.VIEWER, shared(b).get(id).role)
+        assertFalse(shared(c).preview(SharedInvitationToken(token(regenerated))).alreadyMember)
+
         shared(a).revoke(id, dave.account.userId)
         error(404) { shared(dave).accept(SharedInvitationAccept(emailToken, "accept-pending")) }
         val concurrent = coroutineScope { listOf(
@@ -405,7 +410,25 @@ class SharedResourceIntegrationTest {
         assertEquals(listOf(editorLink.id), shared(b).invitations(id).map { it.id })
         error(404) { shared(b).resend(ownerLink.id) }
         error(404) { shared(b).revokeInvitation(ownerLink.id) }
+        jdbc.update("UPDATE accounts SET enabled=false WHERE id=?", b.account.userId)
+        error(403) { shared(c).accept(SharedInvitationAccept(token(editorLink), "disabled-inviter")) }
+        error(404) { shared(c).get(id) }
+        assertEquals(SharedRole.OWNER, shared(a).get(id).role)
+        jdbc.update("UPDATE accounts SET enabled=true,permissions='WORKSPACE_READ,SHOPPING_WRITE' WHERE id=?", b.account.userId)
+        error(403) { shared(c).accept(SharedInvitationAccept(token(editorLink), "no-diet-permission")) }
+        error(404) { shared(c).get(id) }
+        jdbc.update("UPDATE accounts SET permissions='DIETS_WRITE,SHOPPING_WRITE' WHERE id=?", b.account.userId)
+        error(403) { shared(c).accept(SharedInvitationAccept(token(editorLink), "no-read-permission")) }
+        error(404) { shared(c).get(id) }
+        jdbc.update("UPDATE accounts SET permissions='WORKSPACE_READ,DIETS_WRITE,SHOPPING_WRITE,PROFILE_WRITE,BACKUP_MANAGE',email_verified=false,enrollment_status='PENDING_EMAIL' WHERE id=?", b.account.userId)
+        error(403) { shared(c).accept(SharedInvitationAccept(token(editorLink), "unready-inviter")) }
+        error(404) { shared(c).get(id) }
+        jdbc.update("UPDATE accounts SET email_verified=true,enrollment_status='APPROVED' WHERE id=?", b.account.userId)
         shared(c).accept(SharedInvitationAccept(token(editorLink), "join"))
+        jdbc.update("UPDATE accounts SET enabled=false WHERE id=?", b.account.userId)
+        assertEquals(SharedRole.EDITOR, shared(c).get(id).role)
+        assertTrue(shared(c).accept(SharedInvitationAccept(token(editorLink), "join")).accessGranted)
+        jdbc.update("UPDATE accounts SET enabled=true WHERE id=?", b.account.userId)
         val another = shared(b).invite(SharedInvitationRequest("editor-pending", SharedInvitationType.LINK, resourceId = id))
         shared(a).member(id, b.account.userId, SharedMemberRequest(SharedRole.VIEWER))
         assertEquals(SharedInvitationStatus.REVOKED, shared(a).invitations(id).single { it.id == another.id }.status)

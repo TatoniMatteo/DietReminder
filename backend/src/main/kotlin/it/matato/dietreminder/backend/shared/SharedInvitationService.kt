@@ -154,8 +154,8 @@ class SharedInvitationService internal constructor(private val resources: Shared
     private fun recipient(account: String, token: String): Pair<SharedRow, Invitation> {
         if (!enabled) unavailable()
         if (!token.matches(Regex("[A-Za-z0-9_-]{43}"))) unavailable()
-        val meta = jdbc.queryForList("SELECT r.id,r.owner_account_id FROM resource_invitations i JOIN shared_resources r ON r.id=i.resource_id WHERE i.token_hash=?", googleHash(token)).firstOrNull() ?: unavailable()
-        listOfNotNull(account, meta["owner_account_id"] as? String).distinct().sorted().forEach { id ->
+        val meta = jdbc.queryForList("SELECT r.id,r.owner_account_id,i.creator_account_id FROM resource_invitations i JOIN shared_resources r ON r.id=i.resource_id WHERE i.token_hash=?", googleHash(token)).firstOrNull() ?: unavailable()
+        listOfNotNull(account, meta["owner_account_id"] as? String, meta["creator_account_id"] as? String).distinct().sorted().forEach { id ->
             if (id == account) resources.account(id) else accounts.lockById(id) ?: unavailable()
         }
         val row = store.resource(meta["id"] as String, true) ?: unavailable()
@@ -169,6 +169,8 @@ class SharedInvitationService internal constructor(private val resources: Shared
         if (row.owner == account || invite.creator == account) invalid()
         val creatorRole = if (row.owner == invite.creator) SharedRole.OWNER else store.memberRole(row.id, invite.creator)
         if (creatorRole !in setOf(SharedRole.OWNER, SharedRole.EDITOR)) gone()
+        if (invite.status == SharedInvitationStatus.PENDING) resources.account(invite.creator,
+            if (row.type == SharedResourceType.DIET) AccountPermission.DIETS_WRITE else AccountPermission.SHOPPING_WRITE)
         return row to invite
     }
     @Transactional
@@ -195,8 +197,9 @@ class SharedInvitationService internal constructor(private val resources: Shared
     }
     @Transactional
     fun reject(account: String, token: String) {
-        val (_, invite) = recipient(account, token)
+        val (row, invite) = recipient(account, token)
         if (invite.status != SharedInvitationStatus.PENDING) gone()
+        if (invite.type == SharedInvitationType.LINK && store.memberRole(row.id, account) != null) return
         jdbc.update("UPDATE resource_invitations SET invitation_status='REJECTED',accepted_by=?,updated_at=? WHERE id=?", account, System.currentTimeMillis(), invite.id)
     }
 }
