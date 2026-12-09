@@ -66,3 +66,5 @@ data class WorkspaceSnapshot(
 @Serializable data class WorkspaceDto(val version: Long, val snapshot: WorkspaceSnapshot)
 @Serializable data class WorkspacePutRequest(val baseVersion: Long, val requestId: String, val snapshot: WorkspaceSnapshot)
 @Serializable data class WorkspaceAck(val version: Long, val requestId: String)
+
+@Serializable data class WorkspaceRequestStatus(val acknowledgement: WorkspaceAck? = null, val contentHash: String? = null, val baseVersion: Long? = null)

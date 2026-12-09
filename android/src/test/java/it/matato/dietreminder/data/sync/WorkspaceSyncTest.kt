@@ -190,7 +190,7 @@ class WorkspaceSyncTest {
     }
 }
 
-private class TestWorkspaceApi : it.matato.dietreminder.TestGoogleApi() {
+internal open class TestWorkspaceApi : it.matato.dietreminder.TestGoogleApi() {
     var remote = WorkspaceDto(0, WorkspaceSnapshot())
     var loseNextAck = false
     var offline = false
@@ -198,6 +198,7 @@ private class TestWorkspaceApi : it.matato.dietreminder.TestGoogleApi() {
     var afterAccept: (suspend () -> Unit)? = null
     val requests = mutableListOf<WorkspacePutRequest>()
     private val receipts = mutableMapOf<String, WorkspaceAck>()
+    override suspend fun workspaceRequest(id: String) = WorkspaceRequestStatus(receipts[id])
     override suspend fun getWorkspace(): WorkspaceDto { if (offline) throw IOException("Offline"); return remote }
     override suspend fun putWorkspace(request: WorkspacePutRequest): WorkspaceAck {
         if (offline) throw IOException("Offline")

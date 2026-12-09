@@ -2,12 +2,26 @@ package it.matato.dietreminder.data.repository
 
 import android.app.Application
 import androidx.room.Room
+import androidx.room.withTransaction
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.jsonObject
 import androidx.test.core.app.ApplicationProvider
 import it.matato.dietreminder.TestDietApplication
 import it.matato.dietreminder.data.database.AppDatabase
 import it.matato.dietreminder.data.database.entity.*
 import it.matato.dietreminder.data.repository.room.RoomShoppingListRepository
 import it.matato.dietreminder.data.sync.WorkspaceCache
+import it.matato.dietreminder.common.model.WorkspaceSnapshot
+import it.matato.dietreminder.common.model.CloudDiet
+import it.matato.dietreminder.common.model.WorkspacePutRequest
+import it.matato.dietreminder.common.model.WorkspaceDto
+import it.matato.dietreminder.common.model.WorkspaceRequestStatus
+import it.matato.dietreminder.common.model.WorkspaceAck
+import it.matato.dietreminder.data.sync.PendingWorkspace
+import it.matato.dietreminder.data.sync.SyncState
+import it.matato.dietreminder.data.sync.SyncJournal
+import it.matato.dietreminder.data.sync.WorkspaceSync
+import it.matato.dietreminder.data.sync.TestWorkspaceApi
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -41,6 +55,74 @@ class ShoppingRepositoryTest {
             assertFalse(WorkspaceCache(db).read().items.first().isBought)
         } finally { db.close() }
     }
+    @Test fun schemaElevenUpgrade() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val json = kotlinx.serialization.json.Json { encodeDefaults = true }
+        for (scenario in listOf("confirmed", "unconfirmed", "clean", "new-edits", "mismatched")) {
+            val name = "upgrade-$scenario.db"
+            context.deleteDatabase(name)
+            val original = AppDatabase.create(context, name)
+            val cached = WorkspaceSnapshot(
+                diets = listOf(CloudDiet(1, "diet", "Local", isActive = true)))
+            original.withTransaction { WorkspaceCache(original).replace(cached) }
+            original.dietDao().insert(Diet(id = 100, uuid = "deleted", name = "Deleted"))
+            original.dietDao().delete(100)
+            val pending = PendingWorkspace(2,
+                WorkspacePutRequest(4, "original-request", cached))
+            val state = SyncState(baseVersion = 4,
+                generation = if (scenario == "new-edits") 3 else 2,
+                acknowledgedGeneration = if (scenario == "clean") 2 else 1,
+                pending = pending.takeUnless { scenario == "clean" })
+            val raw = json.encodeToString(state)
+                .replace("\"schemaVersion\":4", "\"schemaVersion\":3")
+                .replace("\"name\":\"Local\"", "\"name\":\"Local\",\"nextMealWindowMinutes\":45")
+            val oldSnapshot = kotlinx.serialization.json.Json.parseToJsonElement(raw).jsonObject["pending"]
+                ?.takeIf { it != kotlinx.serialization.json.JsonNull }?.jsonObject?.get("request")?.jsonObject?.get("snapshot")
+            val hash = java.security.MessageDigest.getInstance("SHA-256").digest(oldSnapshot.toString().toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it) }
+            original.configDao().insertConfig(AppConfig("_cloud.workspace", raw))
+            if (scenario == "clean") original.configDao().insertConfig(AppConfig(ConfigKey.MEAL_VISIBILITY_WINDOW_MINUTES, "30"))
+            original.close()
+            val sqlite = android.database.sqlite.SQLiteDatabase.openDatabase(context.getDatabasePath(name).path,
+                null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE)
+            sqlite.execSQL("ALTER TABLE diets ADD COLUMN nextMealWindowMinutes INTEGER NOT NULL DEFAULT 45")
+            if (scenario != "clean") sqlite.execSQL("DELETE FROM app_config WHERE `key` = 'MEAL_VISIBILITY_WINDOW_MINUTES'")
+            sqlite.version = 11
+            sqlite.close()
+            val upgraded = AppDatabase.create(context, name)
+            try {
+                val expectedWindow = if (scenario == "clean") 30 else 45
+                assertEquals(expectedWindow.toString(), upgraded.configDao().getConfig("MEAL_VISIBILITY_WINDOW_MINUTES")?.value)
+                val journal = SyncJournal(upgraded)
+                if (scenario != "clean") assertEquals(raw, upgraded.configDao().getConfig("_cloud.workspace.upgrade")?.value)
+                val remote = WorkspaceDto(6,
+                    cached.copy(diets = listOf(cached.diets.single().copy(name = "Remote")), mealVisibilityWindowMinutes = expectedWindow))
+                val api = object : TestWorkspaceApi() {
+                    override suspend fun workspaceRequest(id: String): WorkspaceRequestStatus {
+                        assertEquals("original-request", id)
+                        return WorkspaceRequestStatus(
+                            if (scenario == "unconfirmed") null else WorkspaceAck(5, id),
+                            if (scenario == "mismatched") "different-payload" else hash, 4L)
+                    }
+                    override suspend fun putWorkspace(request: WorkspacePutRequest): WorkspaceAck = error("Must not replay or overwrite during upgrade")
+                }
+                api.remote = remote
+                assertTrue(WorkspaceSync(journal, api).run())
+                if (scenario == "confirmed" || scenario == "clean") {
+                    assertNull(journal.state().conflictVersion)
+                    assertEquals(6L, journal.state().baseVersion)
+                    assertEquals("Remote", upgraded.dietDao().get(1)?.name)
+                    assertNull(upgraded.configDao().getConfig("_cloud.workspace.upgrade"))
+                } else {
+                    assertEquals(6L, journal.state().conflictVersion)
+                    assertEquals("Local", upgraded.dietDao().get(1)?.name)
+                    assertEquals(raw, upgraded.configDao().getConfig("_cloud.workspace.upgrade")?.value)
+                }
+                assertEquals(101L, upgraded.dietDao().insert(Diet(uuid = "next", name = "Next")))
+            } finally { upgraded.close(); context.deleteDatabase(name) }
+        }
+    }
+
     @Test fun schemaNineMigratesWithoutDroppingExistingShoppingData() = runBlocking {
         val context=ApplicationProvider.getApplicationContext<Application>()
         val name="shopping-migration-test.db"
@@ -74,6 +156,7 @@ class ShoppingRepositoryTest {
         sqlite.execSQL("DROP TABLE courses")
         sqlite.execSQL("ALTER TABLE courses_old RENAME TO courses")
         sqlite.execSQL("CREATE INDEX index_courses_mealId ON courses(mealId)")
+        sqlite.execSQL("ALTER TABLE diets ADD COLUMN nextMealWindowMinutes INTEGER NOT NULL DEFAULT 90")
         sqlite.version=9
         sqlite.close()
         val migrated=AppDatabase.create(context,name)

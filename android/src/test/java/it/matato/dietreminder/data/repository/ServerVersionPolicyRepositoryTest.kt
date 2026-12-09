@@ -61,9 +61,9 @@ class ServerVersionPolicyRepositoryTest {
 		val (policy, isFromCache) = repository.fetchPolicy()
 
 		assertNotNull(policy)
-		assertEquals(10, policy.latestVersionCode)
-		assertEquals(5, policy.deprecatedVersionCode)
-		assertEquals("2.3.0", policy.latestVersionName)
+		assertEquals(11, policy.latestVersionCode)
+		assertEquals(11, policy.deprecatedVersionCode)
+		assertEquals("2.4.0", policy.latestVersionName)
 		assertEquals(true, isFromCache)
 	}
     @Test
@@ -81,10 +81,10 @@ class ServerVersionPolicyRepositoryTest {
     fun testCorruptOrExpiredCacheFallsBackToBundledPolicy() = runTest {
         File(context.cacheDir, "version_policy_cache.json").writeText("corrupt")
         File(context.cacheDir, "version_policy_timestamp.txt").writeText(System.currentTimeMillis().toString())
-        assertEquals(10, repository.fetchPolicy().first.latestVersionCode)
+        assertEquals(11, repository.fetchPolicy().first.latestVersionCode)
         File(context.cacheDir, "version_policy_cache.json").writeText("""{"latestVersionCode":100,"latestVersionName":"9.0.0"}""")
         File(context.cacheDir, "version_policy_timestamp.txt").writeText("1")
-        assertEquals(10, repository.fetchPolicy().first.latestVersionCode)
+        assertEquals(11, repository.fetchPolicy().first.latestVersionCode)
     }
 
 }

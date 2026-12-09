@@ -31,6 +31,8 @@ interface ConfigDao {
 		return observeConfig(key.name)
 	}
 
+    @Query("DELETE FROM app_config WHERE `key` = :key")
+    suspend fun deleteConfig(key: String)
 	@Query("DELETE FROM app_config")
 	suspend fun deleteAll()
 

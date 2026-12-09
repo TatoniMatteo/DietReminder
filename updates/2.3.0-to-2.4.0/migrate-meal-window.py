@@ -12,23 +12,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 import sqlite3
-import uuid
 
 KEY = 'MEAL_VISIBILITY_WINDOW_MINUTES'
-
-
-def migrate_snapshot(snapshot):
-    value = snapshot.get('mealVisibilityWindowMinutes')
-    if value is None:
-        value = next((diet.get('nextMealWindowMinutes') for diet in snapshot.get('diets', []) if diet.get('isActive')), None)
-        value = value if type(value) is int and 1 <= value <= 1440 else 90
-    if type(value) is not int or not 1 <= value <= 1440:
-        raise ValueError('Invalid existing general preference')
-    snapshot['mealVisibilityWindowMinutes'] = value
-    snapshot['schemaVersion'] = 4
-    for diet in snapshot.get('diets', []):
-        diet.pop('nextMealWindowMinutes', None)
-    return snapshot
 
 
 def migrate_android(path):
@@ -53,12 +38,10 @@ def migrate_android(path):
         row = db.execute('SELECT value FROM app_config WHERE key = ?', ('_cloud.workspace',)).fetchone()
         if row:
             state = json.loads(row[0])
-            pending = state.get('pending')
-            if pending:
-                request = pending['request']
-                request['snapshot'] = migrate_snapshot(request['snapshot'])
-                request['snapshot']['mealVisibilityWindowMinutes'] = value
-                request['requestId'] = str(uuid.uuid4())
+            if state.get('pending'):
+                db.execute('INSERT OR IGNORE INTO app_config(key,value) VALUES (?,?)',
+                           ('_cloud.workspace.upgrade', row[0]))
+                state['pending'] = None
             db.execute('UPDATE app_config SET value = ? WHERE key = ?', (json.dumps(state), '_cloud.workspace'))
         db.execute('ALTER TABLE diets DROP COLUMN nextMealWindowMinutes')
         # Room validates the converted schema and records its new identity on open.
@@ -120,7 +103,7 @@ BACKEND_SQL = r"""BEGIN;
 LOCK TABLE cloud_workspaces IN ACCESS EXCLUSIVE MODE;
 CREATE TEMP TABLE meal_window_migration ON COMMIT DROP AS
 SELECT account_id, payload::jsonb AS snapshot FROM cloud_workspaces
-WHERE (payload::jsonb->>'schemaVersion')::int < 4;
+WHERE COALESCE((payload::jsonb->>'schemaVersion')::int, 1) < 4;
 UPDATE meal_window_migration SET snapshot = jsonb_set(snapshot, '{mealVisibilityWindowMinutes}',
     COALESCE(NULLIF(snapshot->'mealVisibilityWindowMinutes', 'null'::jsonb),
         (SELECT to_jsonb((d->>'nextMealWindowMinutes')::int)

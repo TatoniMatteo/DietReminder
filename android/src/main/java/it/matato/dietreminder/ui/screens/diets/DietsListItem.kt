@@ -71,10 +71,8 @@ fun DietsListItem(
 				)
 			},
 			supportingContent = {
-                Text(
-                    text = listOfNotNull(
-                        stringResource(R.string.diet_active_badge).takeIf { diet.isActive },
-                    ).joinToString(" · "),
+                if (diet.isActive) Text(
+                    text = stringResource(R.string.diet_active_badge),
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)
 			},

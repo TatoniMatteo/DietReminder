@@ -14,8 +14,14 @@ class WorkspaceSync(private val journal: SyncJournal, private val api: UserServi
             if (!stillCurrent()) return true
             val current = journal.database.withTransaction { journal.state() }
             if (current.conflictVersion != null) return true
-            val pending = journal.prepare()
             try {
+                journal.upgradeRequestId()?.let { requestId ->
+                    val status = api.workspaceRequest(requestId)
+                    val remote = api.getWorkspace()
+                    if (stillCurrent()) journal.reconcileUpgrade(remote, status)
+                    return true
+                }
+                val pending = journal.prepare()
                 if (pending != null) {
                     val ack = api.putWorkspace(pending.request)
                     if (!stillCurrent()) return true

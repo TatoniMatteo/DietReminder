@@ -20,6 +20,7 @@ interface UserService {
     @POST("api/backups/google/restore") suspend fun restoreGoogleBackup(@Body request: GoogleRestoreRequest): WorkspaceAck
     @DELETE("api/backups/google/{id}") suspend fun deleteGoogleBackup(@Path("id") id: String)
 
+    @GET("api/workspace/requests/{id}") suspend fun workspaceRequest(@Path("id") id: String): WorkspaceRequestStatus
     @GET("api/workspace") suspend fun getWorkspace(): WorkspaceDto
     @PUT("api/workspace") suspend fun putWorkspace(@Body request: WorkspacePutRequest): WorkspaceAck
     @POST("api/auth/register") suspend fun register(@Body request: RegisterRequest): SessionDto

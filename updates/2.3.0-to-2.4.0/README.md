@@ -10,9 +10,10 @@ Il contratto nuovo usa `WorkspaceSnapshot.schemaVersion = 4`, il formato dieta 3
 e il database Android 12. Il campo `nextMealWindowMinutes` non esiste più.
 I vecchi client e i vecchi backup/formati non sono supportati.
 
-Eseguire la conversione prima di avviare le applicazioni aggiornate, con backend,
-client e app Android arrestati. Conservare un backup PostgreSQL e una copia
-completa di ciascun database Android, inclusi eventuali file WAL, prima di procedere.
+Convertire il backend prima di avviare i client aggiornati, con backend e client
+precedenti arrestati. Il database Android viene convertito automaticamente al
+primo avvio dell’APK aggiornato. Conservare un backup PostgreSQL e, quando
+disponibile, una copia completa dei database Android prima dell’aggiornamento.
 La utility non contatta Google Drive e non converte JSON esportati o backup.
 
 ## Backend Docker locale — un solo comando
@@ -109,7 +110,7 @@ stesso argomento nella funzione `prod`. Non creare un secondo stack o volume.
 
    Controllare che entrambi i servizi siano healthy, quindi provare accesso,
    caricamento di una dieta e modifica della durata nelle impostazioni generali.
-   Non riavviare client Android con database precedenti alla conversione.
+   Installare l’APK compatibile: il database Android viene convertito automaticamente al primo avvio.
 
 Il dump contiene il database completo: conservarlo con accesso riservato anche
 fuori dal server secondo la procedura di backup dell’installazione. In caso di
@@ -131,7 +132,26 @@ password negli argomenti. La transazione blocca `cloud_workspaces`, converte
 soltanto le versioni precedenti alla 4 e incrementa la revisione per renderle
 visibili alla sincronizzazione. Lo storico delle richieste rimane immutato.
 
-## Database Android
+## Database Android — aggiornamento automatico
+
+L’APK aggiornato esegue la migration Room 11→12, transazionale e registrata per
+il database locale e per quelli degli account. Non occorre estrarre il database.
+Diete, pasti, ingredienti e liste vengono conservati; la preferenza generale già
+presente resta invariata, altrimenti viene inizializzata dalla dieta attiva o a 90.
+
+Il journal conserva integralmente ogni richiesta pendente precedente, inclusi
+payload e requestId, finché il client ne verifica l’esito sul server confrontando
+anche hash del contenuto e versione di base. Se la richiesta
+era confermata e non ci sono modifiche locali successive, scarica la versione
+corrente. Se non era confermata o ci sono modifiche locali, conserva i dati e
+mostra il conflitto da risolvere esplicitamente. Una cache pulita scarica la revisione
+corrente senza un conflitto artificiale. I vecchi formati API/JSON restano esclusi.
+
+### Utility SQLite per recupero offline
+
+La utility seguente è facoltativa, per recuperare una copia offline. Il normale
+aggiornamento passa dalla migration Room dell’APK.
+
 
 Copiare offline il database interessato dal dispositivo e convertirlo sul computer
 con Python 3 e SQLite 3.35 o successivo:
@@ -144,12 +164,9 @@ Ripetere per ogni database locale/account. La utility accetta la versione 11,
 crea prima una copia `.before-meal-window`, conserva pasti e relazioni, rimuove
 la colonna precedente e porta la versione a 12. Room verifica lo schema al
 successivo avvio. Riportare il database convertito nell'app ancora arrestata,
-senza mescolare vecchi file WAL con il database convertito. Non esiste una
-migrazione automatica nel client: un database non convertito non viene aperto.
+senza mescolare vecchi file WAL con il database convertito. La stessa conversione viene eseguita automaticamente dalla migration Room.
 
 La preferenza generale già presente viene conservata; altrimenti si usa il valore
-valido della dieta attiva (1–1440) o 90 minuti. Le richieste Android ancora pendenti
-sono convertite e ricevono un nuovo requestId: dopo l'incremento della revisione
-backend può comparire il normale conflitto di sincronizzazione, da risolvere
-esplicitamente scegliendo la copia corretta. Non vengono sovrascritte modifiche
-remote automaticamente. Riavviare solo i client aggiornati dopo la conversione.
+valido della dieta attiva (1–1440) o 90 minuti. Anche la utility conserva il journal
+originale per la riconciliazione al successivo contatto con il server; non rigenera
+requestId e non sovrascrive modifiche remote automaticamente.
