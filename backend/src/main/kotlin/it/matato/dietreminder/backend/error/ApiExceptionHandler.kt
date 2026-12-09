@@ -13,7 +13,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 class ApiExceptionHandler {
     @ExceptionHandler(ApiException::class)
     fun api(ex: ApiException): ResponseEntity<ApiErrorDto> =
-        ResponseEntity.status(ex.status).body(ApiErrorDto(ex.code, ex.message ?: ex.code))
+        ResponseEntity.status(ex.status).body(ApiErrorDto(ex.code, ex.message ?: ex.code, ex.conflict))
 
     @ExceptionHandler(HttpMessageNotReadableException::class, MethodArgumentTypeMismatchException::class)
     fun malformed(): ResponseEntity<ApiErrorDto> = ResponseEntity.badRequest()

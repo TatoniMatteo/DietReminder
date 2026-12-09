@@ -14,7 +14,13 @@ object BackendClient {
         httpClient: OkHttpClient = sharedHttpClient,
         tokenProvider: () -> String? = { null },
         onUnauthorized: (String) -> Unit = {}
-    ): UserService {
+    ): UserService = retrofit(baseUrl, httpClient, tokenProvider, onUnauthorized).create(UserService::class.java)
+
+    fun createShared(baseUrl: String, httpClient: OkHttpClient = sharedHttpClient, tokenProvider: () -> String? = { null },
+        onUnauthorized: (String) -> Unit = {}): SharedResourceApi =
+        retrofit(baseUrl, httpClient, tokenProvider, onUnauthorized).create(SharedResourceApi::class.java)
+
+    private fun retrofit(baseUrl: String, httpClient: OkHttpClient, tokenProvider: () -> String?, onUnauthorized: (String) -> Unit): Retrofit {
         require(baseUrl.endsWith("/")) { "Backend URL must end with /" }
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
         return Retrofit.Builder()
@@ -32,7 +38,6 @@ object BackendClient {
             }.build())
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
-            .create(UserService::class.java)
     }
 
     private fun defaultHttpClient() = OkHttpClient.Builder()

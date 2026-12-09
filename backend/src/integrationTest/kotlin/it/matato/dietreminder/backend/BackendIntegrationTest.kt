@@ -609,6 +609,9 @@ class BackendIntegrationTest {
         }
         assertEquals(4, response.path("snapshot").path("schemaVersion").asInt())
         assertEquals(90, response.path("snapshot").path("mealVisibilityWindowMinutes").asInt())
+        assertEquals(401, assertThrows(HttpException::class.java) { runBlocking {
+            BackendClient.createShared("http://localhost:$port/", tokenProvider = { aliceSession.token }).list()
+        } }.code())
         val account = tree(http("/api/auth/me", token = aliceSession.token).body())
         assertEquals("USER", account.path("role").asText())
         assertTrue(account.has("googleLinked")); assertFalse(account.path("googleLinked").asBoolean())

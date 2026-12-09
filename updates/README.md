@@ -7,6 +7,7 @@ insieme alle sue utility, senza distribuirli tra altri script del progetto.
 | Da | A | Procedura | Stato |
 | --- | --- | --- | --- |
 | 2.3.0 | 2.4.0 | [Durata del pasto come preferenza generale](2.3.0-to-2.4.0/README.md) | Preparata; destinazione non ancora pubblicata |
+| 2.4.0 | 3.0.0 | [Fondazioni collaborative](2.4.0-to-3.0.0/README.md) | Preparazione interna; collaborazione disabilitata |
 
 Per ogni nuovo aggiornamento usare una cartella `VERSIONE-ORIGINE-to-VERSIONE-DESTINAZIONE/`
 con un `README.md` che descriva prerequisiti, ordine delle operazioni, backup,
